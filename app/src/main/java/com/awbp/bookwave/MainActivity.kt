@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -14,6 +14,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.awbp.bookwave.ui.theme.BookWaveBackground
 import com.awbp.bookwave.ui.theme.BookWaveTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.Serializable
@@ -24,11 +25,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            BookWaveTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    App(modifier = Modifier.padding(innerPadding))
-                }
-            }
+            AppWrapper()
+        }
+    }
+}
+
+@Composable
+private fun AppWrapper() {
+    BookWaveTheme() {
+        BookWaveBackground {
+            App()
         }
     }
 }
@@ -49,7 +55,11 @@ fun App(
         modifier = modifier,
     ) {
         composable<Route.Home> {
-            Text("Hello Android!")
+            Scaffold() { innerPadding ->
+                Column(modifier = Modifier.padding(innerPadding)) {
+                    Text("Hello Android!")
+                }
+            }
         }
     }
 }
