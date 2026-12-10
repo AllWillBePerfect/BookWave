@@ -6,4 +6,8 @@
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_theme_save_error">Не удалось сохранить тему. Попробуйте ещё раз.</string>
+    <string name="shelf_import_pdf">Добавить PDF</string>
+    <string name="shelf_no_books">На полке пока нет книг</string>
+    <string name="shelf_import_failed">Не удалось добавить PDF. Попробуйте выбрать файл ещё раз.</string>
+    <string name="shelf_load_failed">Не удалось загрузить список книг.</string>
 </resources>
