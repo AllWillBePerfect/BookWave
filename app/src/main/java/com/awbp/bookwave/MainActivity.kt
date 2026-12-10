@@ -1,19 +1,28 @@
 package com.awbp.bookwave
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.awbp.bookwave.core.settings.ThemeMode
 import com.awbp.bookwave.screens.home.HomeRoute
 import com.awbp.bookwave.screens.settings.SettingsRoute
+import com.awbp.bookwave.screens.settings.SettingsViewModel
 import com.awbp.bookwave.screens.shelf.ShelfScreenRoute
-import com.awbp.bookwave.ui.theme.BookWaveBackground
 import com.awbp.bookwave.ui.theme.BookWaveTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.Serializable
@@ -30,11 +39,30 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppWrapper() {
-    BookWaveTheme() {
-        BookWaveBackground {
-            App()
+private fun MainActivity.AppWrapper(
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
+    val darkTheme = when (themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+
+    LaunchedEffect(darkTheme) {
+        val barStyle = if (darkTheme) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
         }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    BookWaveTheme(darkTheme = darkTheme) {
+        App(settingsViewModel = settingsViewModel)
     }
 }
 
@@ -53,6 +81,7 @@ sealed interface Route {
 fun App(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     NavHost(
         navController = navController,
@@ -70,7 +99,10 @@ fun App(
             ShelfScreenRoute(onBackClick = { navController.popBackStack() })
         }
         composable<Route.Settings> {
-            SettingsRoute(onBackClick = { navController.popBackStack() })
+            SettingsRoute(
+                onBackClick = { navController.popBackStack() },
+                viewModel = settingsViewModel,
+            )
         }
     }
 }
