@@ -10,7 +10,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.awbp.bookwave.screens.sample.SampleRoute
+import com.awbp.bookwave.screens.home.HomeRoute
+import com.awbp.bookwave.screens.shelf.ShelfScreenRoute
 import com.awbp.bookwave.ui.theme.BookWaveBackground
 import com.awbp.bookwave.ui.theme.BookWaveTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,6 +40,9 @@ private fun AppWrapper() {
 sealed interface Route {
     @Serializable
     data object Home : Route
+
+    @Serializable
+    data object Shelf : Route
 }
 
 @Composable
@@ -52,7 +56,10 @@ fun App(
         modifier = modifier,
     ) {
         composable<Route.Home> {
-            SampleRoute()
+            HomeRoute()
+        }
+        composable<Route.Shelf> {
+            ShelfScreenRoute(onBackClick = { navController.popBackStack() })
         }
     }
 }

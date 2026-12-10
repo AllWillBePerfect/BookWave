@@ -1,0 +1,68 @@
+package com.awbp.bookwave.core.widget
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.awbp.bookwave.ui.theme.PreviewTheme
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BookWaveAppBar(
+    title: String,
+    onNavigationIconClick: (() -> Unit)? = null,
+) {
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                text = title
+            )
+        },
+        navigationIcon = {
+            onNavigationIconClick?.let {
+                IconButton(onClick = it) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
+            }
+
+        }
+    )
+}
+
+private data class AppBarPreviewParams(
+    val title: String,
+    val showBackButton: Boolean = false,
+    val darkTheme: Boolean = false,
+)
+
+private class AppBarPreviewProvider : PreviewParameterProvider<AppBarPreviewParams> {
+    override val values = sequenceOf(
+        AppBarPreviewParams(title = "Title"),
+        AppBarPreviewParams(title = "Hello", darkTheme = true),
+        AppBarPreviewParams(title = "Settings", showBackButton = true),
+        AppBarPreviewParams(title = "Settings", showBackButton = true, darkTheme = true),
+    )
+}
+
+@Composable
+@Preview
+private fun Preview(
+    @PreviewParameter(AppBarPreviewProvider::class) params: AppBarPreviewParams,
+) {
+    PreviewTheme(darkTheme = params.darkTheme) {
+        BookWaveAppBar(
+            title = params.title,
+            onNavigationIconClick = if (params.showBackButton) ({}) else null,
+        )
+    }
+}
