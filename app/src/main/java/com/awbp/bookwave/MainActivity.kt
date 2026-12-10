@@ -4,16 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.awbp.bookwave.screens.sample.SampleRoute
 import com.awbp.bookwave.ui.theme.BookWaveBackground
 import com.awbp.bookwave.ui.theme.BookWaveTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -55,11 +52,7 @@ fun App(
         modifier = modifier,
     ) {
         composable<Route.Home> {
-            Scaffold() { innerPadding ->
-                Column(modifier = Modifier.padding(innerPadding)) {
-                    Text("Hello Android!")
-                }
-            }
+            SampleRoute()
         }
     }
 }
