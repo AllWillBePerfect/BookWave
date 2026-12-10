@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.widget.model.AppBarAction
 import com.awbp.bookwave.screens.shelf.ShelfContent
 import com.awbp.bookwave.screens.shelf.ShelfContentRoute
 import com.awbp.bookwave.screens.shelf.ShelfUiState
@@ -32,6 +34,7 @@ private enum class HomeTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun HomeRoute(
+    onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Books) }
@@ -39,6 +42,7 @@ fun HomeRoute(
     HomeScreen(
         selectedTab = selectedTab,
         onTabSelected = { selectedTab = it },
+        onSettingsClick = onSettingsClick,
         booksContent = { ShelfContentRoute() },
     )
 }
@@ -47,6 +51,7 @@ fun HomeRoute(
 private fun HomeScreen(
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
+    onSettingsClick: () -> Unit,
     booksContent: @Composable () -> Unit,
 ) {
     BookWaveScaffoldWrapper(
@@ -63,6 +68,13 @@ private fun HomeScreen(
                 }
             }
         },
+        actions = listOf(
+            AppBarAction(
+                title = "Настройки",
+                icon = Icons.Filled.Settings,
+                action = onSettingsClick,
+            ),
+        ),
     ) {
         when (selectedTab) {
             HomeTab.Books -> booksContent()
@@ -82,6 +94,7 @@ private fun Preview() = PreviewTheme {
     HomeScreen(
         selectedTab = HomeTab.Books,
         onTabSelected = {},
+        onSettingsClick = {},
         booksContent = { ShelfContent(state = ShelfUiState.fake()) },
     )
 }

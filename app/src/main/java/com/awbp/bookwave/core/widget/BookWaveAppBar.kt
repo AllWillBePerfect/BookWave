@@ -2,6 +2,7 @@ package com.awbp.bookwave.core.widget
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -11,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.awbp.bookwave.core.widget.model.AppBarAction
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -18,6 +20,7 @@ import com.awbp.bookwave.ui.theme.PreviewTheme
 fun BookWaveAppBar(
     title: String,
     onNavigationIconClick: (() -> Unit)? = null,
+    actions: List<AppBarAction> = emptyList()
 ) {
     CenterAlignedTopAppBar(
         title = {
@@ -34,7 +37,18 @@ fun BookWaveAppBar(
                     )
                 }
             }
-
+        },
+        actions = {
+            for ((title1, icon, action1) in actions) {
+                IconButton(
+                    onClick = action1
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title1,
+                    )
+                }
+            }
         }
     )
 }
@@ -43,6 +57,7 @@ private data class AppBarPreviewParams(
     val title: String,
     val showBackButton: Boolean = false,
     val darkTheme: Boolean = false,
+    val actions: List<AppBarAction> = emptyList(),
 )
 
 private class AppBarPreviewProvider : PreviewParameterProvider<AppBarPreviewParams> {
@@ -51,6 +66,19 @@ private class AppBarPreviewProvider : PreviewParameterProvider<AppBarPreviewPara
         AppBarPreviewParams(title = "Hello", darkTheme = true),
         AppBarPreviewParams(title = "Settings", showBackButton = true),
         AppBarPreviewParams(title = "Settings", showBackButton = true, darkTheme = true),
+        AppBarPreviewParams(
+            title = "Shelf",
+            actions = listOf(
+                AppBarAction(title = "Settings", icon = Icons.Filled.Settings, action = {}),
+            ),
+        ),
+        AppBarPreviewParams(
+            title = "Shelf",
+            actions = listOf(
+                AppBarAction(title = "Settings", icon = Icons.Filled.Settings, action = {}),
+            ),
+            darkTheme = true
+        ),
     )
 }
 
@@ -63,6 +91,7 @@ private fun Preview(
         BookWaveAppBar(
             title = params.title,
             onNavigationIconClick = if (params.showBackButton) ({}) else null,
+            actions = params.actions,
         )
     }
 }

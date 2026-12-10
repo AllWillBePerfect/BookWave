@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.awbp.bookwave.screens.home.HomeRoute
+import com.awbp.bookwave.screens.settings.SettingsRoute
 import com.awbp.bookwave.screens.shelf.ShelfScreenRoute
 import com.awbp.bookwave.ui.theme.BookWaveBackground
 import com.awbp.bookwave.ui.theme.BookWaveTheme
@@ -43,6 +44,9 @@ sealed interface Route {
 
     @Serializable
     data object Shelf : Route
+
+    @Serializable
+    data object Settings : Route
 }
 
 @Composable
@@ -56,10 +60,17 @@ fun App(
         modifier = modifier,
     ) {
         composable<Route.Home> {
-            HomeRoute()
+            HomeRoute(onSettingsClick = {
+                navController.navigate(Route.Settings) {
+                    launchSingleTop = true
+                }
+            })
         }
         composable<Route.Shelf> {
             ShelfScreenRoute(onBackClick = { navController.popBackStack() })
+        }
+        composable<Route.Settings> {
+            SettingsRoute(onBackClick = { navController.popBackStack() })
         }
     }
 }
