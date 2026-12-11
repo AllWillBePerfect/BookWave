@@ -2,10 +2,10 @@ package com.awbp.bookwave.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.settings.SettingsRepository
 import com.awbp.bookwave.core.settings.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,12 +25,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            try {
-                repository.setThemeMode(mode)
-                _themeWriteFailed.value = false
-            } catch (_: IOException) {
-                _themeWriteFailed.value = true
-            }
+            val result = repository.setThemeMode(mode)
+            _themeWriteFailed.value = result is AppResult.Failure
         }
     }
 }

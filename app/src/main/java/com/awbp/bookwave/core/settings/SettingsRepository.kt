@@ -1,5 +1,6 @@
 package com.awbp.bookwave.core.settings
 
+import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.settings.UserSettings.ThemeMode as ProtoThemeMode
 import java.io.IOException
 import javax.inject.Inject
@@ -23,12 +24,21 @@ class SettingsRepository @Inject constructor(
             emit(ThemeMode.SYSTEM)
         }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
+    suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError> {
         val protoMode = when (mode) {
             ThemeMode.SYSTEM -> ProtoThemeMode.THEME_MODE_SYSTEM
             ThemeMode.LIGHT -> ProtoThemeMode.THEME_MODE_LIGHT
             ThemeMode.DARK -> ProtoThemeMode.THEME_MODE_DARK
         }
-        localDataSource.setThemeMode(protoMode)
+        return try {
+            localDataSource.setThemeMode(protoMode)
+            AppResult.Success(Unit)
+        } catch (_: IOException) {
+            AppResult.Failure(SettingsError.WRITE_FAILED)
+        }
     }
+}
+
+enum class SettingsError {
+    WRITE_FAILED,
 }
