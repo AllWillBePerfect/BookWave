@@ -10,4 +10,6 @@
     <string name="shelf_no_books">На полке пока нет книг</string>
     <string name="shelf_import_failed">Не удалось добавить PDF. Попробуйте выбрать файл ещё раз.</string>
     <string name="shelf_load_failed">Не удалось загрузить список книг.</string>
+    <string name="shelf_delete_book">Удалить книгу «%1$s»</string>
+    <string name="shelf_delete_failed">Не удалось удалить книгу. Попробуйте ещё раз.</string>
 </resources>

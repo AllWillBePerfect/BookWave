@@ -4,9 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbp.bookwave.core.library.BookLibraryRepository
+import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.library.LocalBook
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +19,8 @@ data class ShelfUiState(
     val isImporting: Boolean = false,
     val hasLoadError: Boolean = false,
     val hasImportError: Boolean = false,
+    val deletingBookIds: Set<String> = emptySet(),
+    val hasDeleteError: Boolean = false,
 ) {
     companion object {
         fun fake(): ShelfUiState = ShelfUiState(
@@ -44,11 +46,30 @@ class ShelfViewModel @Inject constructor(
             repository.books.collect { result ->
                 _state.update { state ->
                     state.copy(
-                        books = result.getOrDefault(state.books),
+                        books = when (result) {
+                            is AppResult.Success -> result.value
+                            is AppResult.Failure -> state.books
+                        },
                         isLoading = false,
-                        hasLoadError = result.isFailure,
+                        hasLoadError = result is AppResult.Failure,
                     )
                 }
+            }
+        }
+    }
+
+    fun deletePdf(bookId: String) {
+        if (bookId in _state.value.deletingBookIds) return
+
+        _state.update {
+            it.copy(deletingBookIds = it.deletingBookIds + bookId, hasDeleteError = false)
+        }
+        viewModelScope.launch {
+            try {
+                val result = repository.deletePdf(bookId)
+                _state.update { it.copy(hasDeleteError = result is AppResult.Failure) }
+            } finally {
+                _state.update { it.copy(deletingBookIds = it.deletingBookIds - bookId) }
             }
         }
     }
@@ -59,10 +80,8 @@ class ShelfViewModel @Inject constructor(
         _state.update { it.copy(isImporting = true, hasImportError = false) }
         viewModelScope.launch {
             try {
-                repository.importPdf(uri)
-            } catch (exception: Exception) {
-                if (exception !is IOException && exception !is SecurityException) throw exception
-                _state.update { it.copy(hasImportError = true) }
+                val result = repository.importPdf(uri)
+                _state.update { it.copy(hasImportError = result is AppResult.Failure) }
             } finally {
                 _state.update { it.copy(isImporting = false) }
             }

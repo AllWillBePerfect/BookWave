@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -46,6 +50,7 @@ fun ShelfContentRoute(
     ShelfContent(
         state = state,
         onImportClick = { openPdf.launch("application/pdf") },
+        onDeleteClick = viewModel::deletePdf,
     )
 }
 
@@ -66,6 +71,7 @@ private fun ShelfScreen(
 internal fun ShelfContent(
     state: ShelfUiState,
     onImportClick: () -> Unit = {},
+    onDeleteClick: (String) -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -89,12 +95,12 @@ internal fun ShelfContent(
             }
         }
 
-        if (state.hasLoadError || state.hasImportError) {
+        if (state.hasLoadError || state.hasImportError || state.hasDeleteError) {
             item {
-                val message = if (state.hasImportError) {
-                    R.string.shelf_import_failed
-                } else {
-                    R.string.shelf_load_failed
+                val message = when {
+                    state.hasDeleteError -> R.string.shelf_delete_failed
+                    state.hasImportError -> R.string.shelf_import_failed
+                    else -> R.string.shelf_load_failed
                 }
                 Text(
                     text = stringResource(message),
@@ -114,7 +120,20 @@ internal fun ShelfContent(
         }
 
         items(state.books, key = { it.id }) { book ->
-            ListItem(headlineContent = { Text(book.title) })
+            ListItem(
+                headlineContent = { Text(book.title) },
+                trailingContent = {
+                    IconButton(
+                        onClick = { onDeleteClick(book.id) },
+                        enabled = book.id !in state.deletingBookIds,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.shelf_delete_book, book.title),
+                        )
+                    }
+                },
+            )
         }
     }
 }

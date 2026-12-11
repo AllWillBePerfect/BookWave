@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.awbp.bookwave.core.model.AppResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -26,17 +27,19 @@ class BookLibraryRepository @Inject constructor(
     }
     private val revision = MutableStateFlow(0L)
 
-    val books: Flow<Result<List<LocalBook>>> = revision.map {
-        withContext(Dispatchers.IO) {
-            try {
-                Result.success(localDataSource.listBooks())
-            } catch (exception: IOException) {
-                Result.failure(exception)
-            }
+    val books: Flow<AppResult<List<LocalBook>, LibraryError>> = revision.map {
+        performIo { localDataSource.listBooks() }
+    }
+
+    suspend fun deletePdf(bookId: String): AppResult<Unit, LibraryError> = performIo {
+        try {
+            localDataSource.deletePdf(bookId)
+        } finally {
+            revision.update { it + 1 }
         }
     }
 
-    suspend fun importPdf(uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun importPdf(uri: Uri): AppResult<Unit, LibraryError> = performIo {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
             throw IOException("Unable to read the selected document URI.")
         }
@@ -53,4 +56,15 @@ class BookLibraryRepository @Inject constructor(
         }
         revision.update { it + 1 }
     }
+
+    private suspend fun <T> performIo(block: suspend () -> T): AppResult<T, LibraryError> =
+        withContext(Dispatchers.IO) {
+            try {
+                AppResult.Success(block())
+            } catch (_: IOException) {
+                AppResult.Failure(LibraryError.IO)
+            } catch (_: SecurityException) {
+                AppResult.Failure(LibraryError.ACCESS_DENIED)
+            }
+        }
 }

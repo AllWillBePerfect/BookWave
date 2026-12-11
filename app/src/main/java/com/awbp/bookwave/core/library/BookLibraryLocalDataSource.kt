@@ -65,6 +65,17 @@ internal class BookLibraryLocalDataSource(
         }
     }
 
+    suspend fun deletePdf(bookId: String) = mutex.withLock {
+        require(UUID.fromString(bookId).toString() == bookId) { "Invalid book ID." }
+
+        val folder = File(directory, bookId)
+        if (!folder.exists()) return@withLock
+
+        if (!folder.deleteRecursively()) {
+            throw IOException("Unable to delete the book.")
+        }
+    }
+
     private fun pdfTitle(fileName: String): String {
         val name = fileName.substringAfterLast('/').substringAfterLast('\\')
         val title = if (name.endsWith(".pdf", ignoreCase = true)) name.dropLast(4) else name
