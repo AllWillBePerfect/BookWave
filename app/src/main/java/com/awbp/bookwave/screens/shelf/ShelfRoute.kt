@@ -2,6 +2,7 @@ package com.awbp.bookwave.screens.shelf
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,16 +32,18 @@ import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable
 fun ShelfScreenRoute(
+    onBookClick: (String) -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
     onBackClick: (() -> Unit)? = null,
 ) {
     ShelfScreen(onBackClick = onBackClick) {
-        ShelfContentRoute(viewModel = viewModel)
+        ShelfContentRoute(onBookClick = onBookClick, viewModel = viewModel)
     }
 }
 
 @Composable
 fun ShelfContentRoute(
+    onBookClick: (String) -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -51,6 +54,7 @@ fun ShelfContentRoute(
     ShelfContent(
         state = state,
         onImportClick = { openPdf.launch("application/pdf") },
+        onBookClick = onBookClick,
         onDeleteClick = viewModel::deletePdf,
     )
 }
@@ -71,6 +75,7 @@ private fun ShelfScreen(
 @Composable
 internal fun ShelfContent(
     state: ShelfUiState,
+    onBookClick: (String) -> Unit = {},
     onImportClick: () -> Unit = {},
     onDeleteClick: (String) -> Unit = {},
 ) {
@@ -123,6 +128,9 @@ internal fun ShelfContent(
 
         items(state.books, key = { it.id }) { book ->
             ListItem(
+                modifier = Modifier.clickable(enabled = book.id !in state.deletingBookIds) {
+                    onBookClick(book.id)
+                },
                 headlineContent = { Text(book.title) },
                 trailingContent = {
                     IconButton(

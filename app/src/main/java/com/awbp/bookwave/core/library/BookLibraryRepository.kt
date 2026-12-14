@@ -31,6 +31,10 @@ class BookLibraryRepository @Inject constructor(
         performIo { AppResult.Success(localDataSource.listBooks()) }
     }
 
+    suspend fun getPdfUri(bookId: String): AppResult<Uri, LibraryError> = performIo {
+        AppResult.Success(Uri.fromFile(localDataSource.findPdf(bookId)))
+    }
+
     suspend fun deletePdf(bookId: String): AppResult<Unit, LibraryError> = performIo {
         try {
             localDataSource.deletePdf(bookId)

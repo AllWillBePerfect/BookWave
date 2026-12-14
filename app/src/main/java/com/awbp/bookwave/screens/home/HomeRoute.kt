@@ -34,6 +34,7 @@ private enum class HomeTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun HomeRoute(
+    onBookClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -43,7 +44,7 @@ fun HomeRoute(
         selectedTab = selectedTab,
         onTabSelected = { selectedTab = it },
         onSettingsClick = onSettingsClick,
-        booksContent = { ShelfContentRoute() },
+        booksContent = { ShelfContentRoute(onBookClick = onBookClick) },
     )
 }
 

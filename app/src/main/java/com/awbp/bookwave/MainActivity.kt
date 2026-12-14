@@ -3,7 +3,8 @@ package com.awbp.bookwave
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import com.awbp.bookwave.screens.reader.ReaderRoute
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,7 +29,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.Serializable
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -75,6 +76,9 @@ sealed interface Route {
 
     @Serializable
     data object Settings : Route
+
+    @Serializable
+    data class Reader(val bookId: String) : Route
 }
 
 @Composable
@@ -83,20 +87,26 @@ fun App(
     navController: NavHostController = rememberNavController(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    val openBook: (String) -> Unit = { bookId ->
+        navController.navigate(Route.Reader(bookId)) { launchSingleTop = true }
+    }
     NavHost(
         navController = navController,
         startDestination = Route.Home,
         modifier = modifier,
     ) {
         composable<Route.Home> {
-            HomeRoute(onSettingsClick = {
+            HomeRoute(onBookClick = openBook, onSettingsClick = {
                 navController.navigate(Route.Settings) {
                     launchSingleTop = true
                 }
             })
         }
         composable<Route.Shelf> {
-            ShelfScreenRoute(onBackClick = { navController.popBackStack() })
+            ShelfScreenRoute(onBookClick = openBook, onBackClick = { navController.popBackStack() })
+        }
+        composable<Route.Reader> {
+            ReaderRoute(onBackClick = { navController.popBackStack() })
         }
         composable<Route.Settings> {
             SettingsRoute(

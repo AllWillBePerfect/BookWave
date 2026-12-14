@@ -24,11 +24,23 @@ internal class BookLibraryLocalDataSource(
             .filter { it.isDirectory && !it.name.startsWith(INCOMING_PREFIX) }
             .sortedByDescending { it.lastModified() }
             .mapNotNull { folder ->
-                folder.listFiles()
-                    ?.singleOrNull { it.isFile && it.extension == "pdf" }
+                pdfIn(folder)
                     ?.let { file -> LocalBook(id = folder.name, title = file.nameWithoutExtension) }
             }
             .toList()
+    }
+
+    private fun pdfIn(folder: File): File? =
+        folder.listFiles()?.singleOrNull { it.isFile && it.extension == "pdf" }
+
+    suspend fun findPdf(bookId: String): File = mutex.withLock {
+        val id = try {
+            UUID.fromString(bookId)
+        } catch (_: IllegalArgumentException) {
+            throw IOException("Invalid book ID.")
+        }
+        if (id.toString() != bookId) throw IOException("Invalid book ID.")
+        pdfIn(File(directory, bookId)) ?: throw IOException("Book unavailable.")
     }
 
     suspend fun importPdf(
