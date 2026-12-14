@@ -1,6 +1,7 @@
 package com.awbp.bookwave.core.settings
 
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.UserSettings
 import com.awbp.bookwave.core.settings.UserSettings.ThemeMode as ProtoThemeMode
 import java.io.IOException
 import javax.inject.Inject
@@ -11,17 +12,18 @@ import kotlinx.coroutines.flow.map
 class SettingsRepository @Inject constructor(
     private val localDataSource: SettingsLocalDataSource,
 ) {
-    val themeMode: Flow<ThemeMode> = localDataSource.settings
+    val userSettings: Flow<UserSettings> = localDataSource.settings
         .map { settings ->
-            when (settings.themeMode) {
+            val mode = when (settings.themeMode) {
                 ProtoThemeMode.THEME_MODE_LIGHT -> ThemeMode.LIGHT
                 ProtoThemeMode.THEME_MODE_DARK -> ThemeMode.DARK
                 ProtoThemeMode.THEME_MODE_SYSTEM, ProtoThemeMode.UNRECOGNIZED -> ThemeMode.SYSTEM
             }
+            UserSettings(themeMode = mode, isOledMode = settings.isOledMode)
         }
         .catch { exception ->
             if (exception !is IOException) throw exception
-            emit(ThemeMode.SYSTEM)
+            emit(UserSettings())
         }
 
     suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError> {
@@ -30,8 +32,15 @@ class SettingsRepository @Inject constructor(
             ThemeMode.LIGHT -> ProtoThemeMode.THEME_MODE_LIGHT
             ThemeMode.DARK -> ProtoThemeMode.THEME_MODE_DARK
         }
+        return write { localDataSource.setThemeMode(protoMode) }
+    }
+
+    suspend fun toggleOledMode(): AppResult<Unit, SettingsError> =
+        write { localDataSource.toggleOledMode() }
+
+    private suspend fun write(update: suspend () -> Unit): AppResult<Unit, SettingsError> {
         return try {
-            localDataSource.setThemeMode(protoMode)
+            update()
             AppResult.Success(Unit)
         } catch (_: IOException) {
             AppResult.Failure(SettingsError.WRITE_FAILED)

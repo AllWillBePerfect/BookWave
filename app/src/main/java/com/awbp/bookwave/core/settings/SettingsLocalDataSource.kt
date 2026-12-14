@@ -14,4 +14,10 @@ class SettingsLocalDataSource @Inject constructor(
             settings.toBuilder().setThemeMode(mode).build()
         }
     }
+
+    suspend fun toggleOledMode() {
+        dataStore.updateData { settings ->
+            settings.toBuilder().setIsOledMode(!settings.isOledMode).build()
+        }
+    }
 }

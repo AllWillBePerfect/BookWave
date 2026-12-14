@@ -4,8 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbp.bookwave.core.library.BookLibraryRepository
-import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.library.LibraryError
 import com.awbp.bookwave.core.library.LocalBook
+import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.domain.library.ImportBookUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +20,7 @@ data class ShelfUiState(
     val isLoading: Boolean = false,
     val isImporting: Boolean = false,
     val hasLoadError: Boolean = false,
-    val hasImportError: Boolean = false,
+    val importError: LibraryError? = null,
     val deletingBookIds: Set<String> = emptySet(),
     val hasDeleteError: Boolean = false,
 ) {
@@ -37,6 +39,7 @@ data class ShelfUiState(
 @HiltViewModel
 class ShelfViewModel @Inject constructor(
     private val repository: BookLibraryRepository,
+    private val importBook: ImportBookUseCase,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ShelfUiState(isLoading = true))
     val state = _state.asStateFlow()
@@ -77,11 +80,15 @@ class ShelfViewModel @Inject constructor(
     fun importPdf(uri: Uri) {
         if (_state.value.isImporting) return
 
-        _state.update { it.copy(isImporting = true, hasImportError = false) }
+        _state.update { it.copy(isImporting = true, importError = null) }
         viewModelScope.launch {
             try {
-                val result = repository.importPdf(uri)
-                _state.update { it.copy(hasImportError = result is AppResult.Failure) }
+                val result = importBook(uri)
+                val error = when (result) {
+                    is AppResult.Success -> null
+                    is AppResult.Failure -> result.error
+                }
+                _state.update { it.copy(importError = error) }
             } finally {
                 _state.update { it.copy(isImporting = false) }
             }

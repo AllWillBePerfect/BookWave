@@ -31,7 +31,11 @@ internal class BookLibraryLocalDataSource(
             .toList()
     }
 
-    suspend fun importPdf(fileName: String, openInput: () -> InputStream) = mutex.withLock {
+    suspend fun importPdf(
+        fileName: String,
+        canOpenPdf: (File) -> Boolean,
+        openInput: () -> InputStream,
+    ): Boolean = mutex.withLock {
         if (!directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Unable to create the book library.")
         }
@@ -56,10 +60,12 @@ internal class BookLibraryLocalDataSource(
             }
 
             coroutine.ensureActive()
-            if (file.length() == 0L) throw IOException("The selected document is empty.")
+            if (file.length() == 0L || !canOpenPdf(file)) return@withLock false
+            coroutine.ensureActive()
             if (!staging.renameTo(File(directory, id))) {
                 throw IOException("Unable to finish the book import.")
             }
+            true
         } finally {
             staging.deleteRecursively()
         }

@@ -42,8 +42,8 @@ class MainActivity : ComponentActivity() {
 private fun MainActivity.AppWrapper(
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
-    val darkTheme = when (themeMode) {
+    val userSettings by settingsViewModel.userSettingsState.collectAsStateWithLifecycle()
+    val darkTheme = when (userSettings.themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()

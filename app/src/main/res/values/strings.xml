@@ -12,4 +12,5 @@
     <string name="shelf_load_failed">Не удалось загрузить список книг.</string>
     <string name="shelf_delete_book">Удалить книгу «%1$s»</string>
     <string name="shelf_delete_failed">Не удалось удалить книгу. Попробуйте ещё раз.</string>
+    <string name="shelf_invalid_pdf">Не удалось открыть PDF. Проверьте, что файл читается и не защищён паролем.</string>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
+import com.awbp.bookwave.core.library.LibraryError
 import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
@@ -95,11 +96,12 @@ internal fun ShelfContent(
             }
         }
 
-        if (state.hasLoadError || state.hasImportError || state.hasDeleteError) {
+        if (state.hasLoadError || state.importError != null || state.hasDeleteError) {
             item {
                 val message = when {
                     state.hasDeleteError -> R.string.shelf_delete_failed
-                    state.hasImportError -> R.string.shelf_import_failed
+                    state.importError == LibraryError.INVALID_PDF -> R.string.shelf_invalid_pdf
+                    state.importError != null -> R.string.shelf_import_failed
                     else -> R.string.shelf_load_failed
                 }
                 Text(

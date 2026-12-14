@@ -28,18 +28,22 @@ class BookLibraryRepository @Inject constructor(
     private val revision = MutableStateFlow(0L)
 
     val books: Flow<AppResult<List<LocalBook>, LibraryError>> = revision.map {
-        performIo { localDataSource.listBooks() }
+        performIo { AppResult.Success(localDataSource.listBooks()) }
     }
 
     suspend fun deletePdf(bookId: String): AppResult<Unit, LibraryError> = performIo {
         try {
             localDataSource.deletePdf(bookId)
+            AppResult.Success(Unit)
         } finally {
             revision.update { it + 1 }
         }
     }
 
-    suspend fun importPdf(uri: Uri): AppResult<Unit, LibraryError> = performIo {
+    suspend fun importPdf(
+        uri: Uri,
+        canOpenPdf: (File) -> Boolean,
+    ): AppResult<Unit, LibraryError> = performIo {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
             throw IOException("Unable to read the selected document URI.")
         }
@@ -50,17 +54,22 @@ class BookLibraryRepository @Inject constructor(
                 if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
             } ?: "PDF"
 
-        localDataSource.importPdf(fileName) {
+        val imported = localDataSource.importPdf(fileName, canOpenPdf) {
             resolver.openInputStream(uri)
                 ?: throw IOException("Unable to open the selected document.")
         }
+        if (!imported) return@performIo AppResult.Failure(LibraryError.INVALID_PDF)
+
         revision.update { it + 1 }
+        AppResult.Success(Unit)
     }
 
-    private suspend fun <T> performIo(block: suspend () -> T): AppResult<T, LibraryError> =
+    private suspend fun <T> performIo(
+        block: suspend () -> AppResult<T, LibraryError>,
+    ): AppResult<T, LibraryError> =
         withContext(Dispatchers.IO) {
             try {
-                AppResult.Success(block())
+                block()
             } catch (_: IOException) {
                 AppResult.Failure(LibraryError.IO)
             } catch (_: SecurityException) {

@@ -1,25 +1,33 @@
 package com.awbp.bookwave.screens.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -27,6 +35,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.settings.ThemeMode
 import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.screens.settings.items.SettingsOptionItem
+import com.awbp.bookwave.screens.settings.items.SettingsPressItem
+import com.awbp.bookwave.screens.settings.items.SettingsSectionItem
+import com.awbp.bookwave.screens.settings.items.models.SettingsItemBehaviour
+import com.awbp.bookwave.screens.settings.items.settingsSection
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 private val themeOptions = listOf(
@@ -40,80 +53,174 @@ fun SettingsRoute(
     onBackClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    isSystemInDarkTheme()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val themeWriteFailed by viewModel.themeWriteFailed.collectAsStateWithLifecycle()
 
+
+
     SettingsScreen(
-        themeMode = themeMode,
+        uiState = uiState,
+        onAction = viewModel::handle,
         themeWriteFailed = themeWriteFailed,
-        onThemeModeSelected = viewModel::setThemeMode,
         onBackClick = onBackClick,
     )
 }
 
 @Composable
 private fun SettingsScreen(
-    themeMode: ThemeMode,
+    uiState: SettingsUiState,
+    onAction: (SettingsUiAction) -> Unit,
     themeWriteFailed: Boolean,
-    onThemeModeSelected: (ThemeMode) -> Unit,
     onBackClick: () -> Unit,
 ) {
+
+    var isEnable by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+
     BookWaveScaffoldWrapper(
         title = stringResource(R.string.settings_title),
         onNavigationIconClick = onBackClick,
+        isLoading = uiState is SettingsUiState.Loading
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_theme),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+        if (uiState is SettingsUiState.Success) {
+            LazyColumn(
+            ) {
+                item {
+                    SettingsSectionItem(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        title = "Оформление"
+                    )
+                }
+                settingsSection {
+                    items(themeOptions) { pair, shape ->
+                        val selected = uiState.userSettings.themeMode == pair.first
+                        SettingsOptionItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = stringResource(pair.second),
+                            selected = selected,
+                            value = pair.first,
+                            cornerShape = shape,
+                            onClick = { onAction(SettingsUiAction.SetThemeMode(pair.first)) }
+                        )
+                    }
+                }
 
-            Column(modifier = Modifier.selectableGroup()) {
-                for ((mode, label) in themeOptions) {
-                    val selected = themeMode == mode
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(
-                                selected = selected,
-                                onClick = { onThemeModeSelected(mode) },
-                                role = Role.RadioButton,
+                item {
+                    if (themeWriteFailed) {
+                        Text(
+                            text = stringResource(R.string.settings_theme_save_error),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                item {
+                    Spacer(modifier = Modifier.then(
+                        if (context.isAppInDarkTheme(uiState.userSettings.themeMode))
+                            Modifier.padding(vertical = 4.dp)
+                        else
+                            Modifier.padding(0.dp))
+                    )
+
+                }
+                settingsSection {
+                    item {
+                        AnimatedVisibility(
+                            visible = context.isAppInDarkTheme(uiState.userSettings.themeMode),
+                            enter = fadeIn(
+                                animationSpec = tween(durationMillis = 300)
+                            ) + slideInVertically(
+                                animationSpec = tween(durationMillis = 300),
+                                initialOffsetY = { fullHeight -> fullHeight / 4 }
+                            ) + scaleIn(
+                                animationSpec = tween(durationMillis = 300),
+                                initialScale = 0.95f,
+                                transformOrigin = TransformOrigin.Center
+                            ),
+                            exit = fadeOut(
+                                animationSpec = tween(durationMillis = 200)
+                            ) + slideOutVertically(
+                                animationSpec = tween(durationMillis = 200),
+                                targetOffsetY = { fullHeight -> fullHeight / 6 }
+                            ) + scaleOut(
+                                animationSpec = tween(durationMillis = 200),
+                                targetScale = 0.95f
                             )
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = null)
-                        Spacer(Modifier.width(16.dp))
-                        Text(stringResource(label))
+                        ) {
+                            SettingsPressItem(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                title = "Полностью черный",
+                                subTitle = "Работает на OLED-экранах и включенной темной теме. \nЭкономит заряд батареи устройства.",
+                                image = Icons.AutoMirrored.Default.Send,
+                                behaviour = SettingsItemBehaviour.Switch(
+                                    isEnable = uiState.userSettings.isOledMode,
+                                    onClick = { onAction(SettingsUiAction.SwitchIsOledMode) }
+                                )
+                            )
+                        }
+
+
+                    }
+
+                }
+
+
+                item {
+                    Spacer(modifier = Modifier.padding(vertical = 4.dp))
+                }
+
+                settingsSection {
+                    item {
+                        SettingsPressItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = "Настройки",
+                            subTitle = "Поднастройки",
+                            behaviour = SettingsItemBehaviour.Switch(
+                                isEnable = isEnable,
+                                onClick = { isEnable = !isEnable }
+                            )
+                        )
+                    }
+                    item {
+                        SettingsPressItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = "Вернутся на предыдущий экран",
+                            image = Icons.AutoMirrored.Default.ExitToApp,
+                            behaviour = SettingsItemBehaviour.Single {
+                                onBackClick()
+                            }
+                        )
                     }
                 }
             }
 
-            if (themeWriteFailed) {
-                Text(
-                    text = stringResource(R.string.settings_theme_save_error),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
+        }
         }
     }
-}
 
 @PreviewLightDark
 @Composable
 private fun Preview() = PreviewTheme {
+
+    val uiState = SettingsUiState.Success()
+
     SettingsScreen(
-        themeMode = ThemeMode.SYSTEM,
+        uiState = uiState,
+        onAction = {},
         themeWriteFailed = false,
-        onThemeModeSelected = {},
         onBackClick = {},
     )
+}
+
+fun Context.isAppInDarkTheme(themeMode: ThemeMode): Boolean {
+    return when (themeMode) {
+        ThemeMode.SYSTEM -> {
+            val flags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            flags == Configuration.UI_MODE_NIGHT_YES
+        }
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ fun BookWaveScaffoldWrapper(
     onNavigationIconClick: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     actions: List<AppBarAction> = emptyList(),
+    isLoading: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Scaffold(
@@ -31,7 +33,11 @@ fun BookWaveScaffoldWrapper(
         },
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            content()
+            if (isLoading) {
+                CircularProgressIndicator()
+            } else {
+                content()
+            }
         }
     }
 }
