@@ -63,7 +63,7 @@ private fun MainActivity.AppWrapper(
     }
 
     BookWaveTheme(darkTheme = darkTheme) {
-        App(settingsViewModel = settingsViewModel)
+        App(darkTheme = darkTheme, settingsViewModel = settingsViewModel)
     }
 }
 
@@ -83,6 +83,7 @@ sealed interface Route {
 
 @Composable
 fun App(
+    darkTheme: Boolean,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
@@ -106,7 +107,7 @@ fun App(
             ShelfScreenRoute(onBookClick = openBook, onBackClick = { navController.popBackStack() })
         }
         composable<Route.Reader> {
-            ReaderRoute(onBackClick = { navController.popBackStack() })
+            ReaderRoute(darkTheme = darkTheme, onBackClick = { navController.popBackStack() })
         }
         composable<Route.Settings> {
             SettingsRoute(

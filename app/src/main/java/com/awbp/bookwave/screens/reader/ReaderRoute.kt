@@ -1,11 +1,15 @@
 package com.awbp.bookwave.screens.reader
 
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.fragment.compose.AndroidFragment
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -14,17 +18,28 @@ import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
+// Maps white paper to charcoal and black ink to off-white, preserving alpha.
+private val nightPageFilter = ColorFilter.colorMatrix(
+    ColorMatrix(floatArrayOf(
+        -0.84f, 0f, 0f, 0f, 238f,
+        0f, -0.84f, 0f, 0f, 238f,
+        0f, 0f, -0.84f, 0f, 238f,
+        0f, 0f, 0f, 1f, 0f,
+    ))
+)
+
 @Composable
 fun ReaderRoute(
+    darkTheme: Boolean,
     onBackClick: () -> Unit,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReaderScreen(state, onBackClick)
+    ReaderScreen(state = state, darkTheme = darkTheme, onBackClick = onBackClick)
 }
 
 @Composable
-private fun ReaderScreen(state: ReaderUiState, onBackClick: () -> Unit) {
+private fun ReaderScreen(state: ReaderUiState, darkTheme: Boolean, onBackClick: () -> Unit) {
     val title = (state as? ReaderUiState.Ready)?.uri?.lastPathSegment?.removeSuffix(".pdf")
     BookWaveScaffoldWrapper(
         title = title ?: "Чтение",
@@ -36,7 +51,11 @@ private fun ReaderScreen(state: ReaderUiState, onBackClick: () -> Unit) {
             ReaderUiState.Unavailable -> Text("Книга недоступна")
             is ReaderUiState.Ready -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    AndroidFragment<PdfViewerFragment>(modifier = Modifier.fillMaxSize()) { viewer ->
+                    AndroidFragment<PdfViewerFragment>(
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            colorFilter = if (darkTheme) nightPageFilter else null
+                        },
+                    ) { viewer ->
                         if (viewer.documentUri != state.uri) viewer.documentUri = state.uri
                     }
                 } else {
@@ -50,5 +69,5 @@ private fun ReaderScreen(state: ReaderUiState, onBackClick: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun Preview() = PreviewTheme {
-    ReaderScreen(ReaderUiState.Unavailable, onBackClick = {})
+    ReaderScreen(ReaderUiState.Unavailable, darkTheme = isSystemInDarkTheme(), onBackClick = {})
 }
