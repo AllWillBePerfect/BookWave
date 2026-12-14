@@ -2,19 +2,13 @@ package com.awbp.bookwave.screens.shelf
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -127,22 +121,12 @@ internal fun ShelfContent(
         }
 
         items(state.books, key = { it.id }) { book ->
-            ListItem(
-                modifier = Modifier.clickable(enabled = book.id !in state.deletingBookIds) {
-                    onBookClick(book.id)
-                },
-                headlineContent = { Text(book.title) },
-                trailingContent = {
-                    IconButton(
-                        onClick = { onDeleteClick(book.id) },
-                        enabled = book.id !in state.deletingBookIds,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.shelf_delete_book, book.title),
-                        )
-                    }
-                },
+            PdfBookCard(
+                title = book.title,
+                onOpen = { onBookClick(book.id) },
+                onDelete = { onDeleteClick(book.id) },
+                enabled = book.id !in state.deletingBookIds,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
     }
