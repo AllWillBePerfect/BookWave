@@ -23,28 +23,29 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.awbp.bookwave.R
+import com.awbp.bookwave.screens.shelf.widget.models.FileType
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable
 internal fun BookCover(
     title: String,
     cover: Painter?,
+    fileType: FileType,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
     val jacket = modifier.size(width = 84.dp, height = 120.dp)
         .clip(RoundedCornerShape(2.dp))
     if (cover != null) {
         Image(cover, contentDescription = null, modifier = jacket, contentScale = ContentScale.Fit)
     } else {
-        Row(modifier = jacket.background(colors.primaryContainer)) {
-            Spacer(Modifier.fillMaxHeight().width(5.dp).background(colors.primary))
+        Row(modifier = jacket.background(fileType.background)) {
+            Spacer(Modifier.fillMaxHeight().width(5.dp).background(fileType.foreground))
             Text(
                 text = title,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
                 fontFamily = FontFamily.Serif,
                 style = MaterialTheme.typography.titleSmall,
-                color = colors.onPrimaryContainer,
+                color = fileType.foreground,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -59,7 +60,8 @@ private fun BookCoverPreview() = PreviewTheme {
         modifier = Modifier.padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BookCover(title = "Дюна", cover = null)
-        BookCover(title = "Дюна", cover = painterResource(R.drawable.icon_book))
+        BookCover(title = "451° по Фаренгейту", cover = null, fileType = FileType.PDF)
+        BookCover(title = "Дюна", cover = null, fileType = FileType.EPUB)
+        BookCover(title = "Дюна", cover = painterResource(R.drawable.icon_book), fileType = FileType.EPUB)
     }
 }

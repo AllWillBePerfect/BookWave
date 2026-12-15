@@ -31,15 +31,9 @@ fun FileTypeBadge(
         FileType.EPUB -> R.drawable.icon_book
     }
 
-    val colors = MaterialTheme.colorScheme
-    val (background, foreground) = when (fileType) {
-        FileType.PDF -> colors.primaryContainer to colors.onPrimaryContainer
-        FileType.EPUB -> colors.tertiaryContainer to colors.onTertiaryContainer
-    }
-
     Row(
         modifier = Modifier
-            .background(background, RoundedCornerShape(6.dp))
+            .background(fileType.background, RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -48,13 +42,13 @@ fun FileTypeBadge(
             sourceType = ImageSourceType.PainterResource(painterRes),
             contentDescription = null,
             modifier = Modifier.size(16.dp),
-            tint = foreground,
+            tint = fileType.foreground,
         )
 
         Text(
             text = fileType.name,
             style = MaterialTheme.typography.labelMedium,
-            color = foreground,
+            color = fileType.foreground,
         )
     }
 }

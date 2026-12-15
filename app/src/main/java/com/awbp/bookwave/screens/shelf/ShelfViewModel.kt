@@ -1,6 +1,7 @@
 package com.awbp.bookwave.screens.shelf
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbp.bookwave.core.library.BookLibraryRepository
@@ -40,9 +41,16 @@ data class ShelfUiState(
 class ShelfViewModel @Inject constructor(
     private val repository: BookLibraryRepository,
     private val importBook: ImportBookUseCase,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ShelfUiState(isLoading = true))
     val state = _state.asStateFlow()
+
+    val listMode = savedStateHandle.getStateFlow("listMode", false)
+
+    fun toggleLayout() {
+        savedStateHandle["listMode"] = !listMode.value
+    }
 
     init {
         viewModelScope.launch {

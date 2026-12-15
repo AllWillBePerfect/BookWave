@@ -43,7 +43,7 @@ fun BookCardItem(
                 .background(colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            BookCover(title = title, cover = cover)
+            BookCover(title = title, cover = cover, fileType = fileType)
             IconButton(
                 onClick = onDelete,
                 enabled = enabled,
