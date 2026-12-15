@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,10 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.awbp.bookwave.BuildConfig
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.settings.ThemeMode
 import com.awbp.bookwave.core.ui.models.ImageSourceType
@@ -193,6 +196,19 @@ private fun SettingsScreen(
                             }
                         )
                     }
+                }
+                item {
+                    Text(
+                        text = if (BuildConfig.DEBUG) {
+                            stringResource(R.string.settings_app_version_debug, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+                        } else {
+                            stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Start,
+                    )
                 }
             }
 
