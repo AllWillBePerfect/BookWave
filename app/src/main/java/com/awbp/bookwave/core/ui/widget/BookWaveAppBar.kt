@@ -1,4 +1,4 @@
-package com.awbp.bookwave.core.widget
+package com.awbp.bookwave.core.ui.widget
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.awbp.bookwave.core.widget.model.AppBarAction
+import com.awbp.bookwave.core.ui.widget.model.AppBarAction
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @OptIn(ExperimentalMaterial3Api::class)

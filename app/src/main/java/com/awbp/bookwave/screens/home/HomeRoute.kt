@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
-import com.awbp.bookwave.core.widget.model.AppBarAction
+import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.ui.widget.model.AppBarAction
 import com.awbp.bookwave.screens.shelf.ShelfContent
 import com.awbp.bookwave.screens.shelf.ShelfContentRoute
 import com.awbp.bookwave.screens.shelf.ShelfUiState

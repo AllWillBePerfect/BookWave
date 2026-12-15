@@ -15,7 +15,7 @@ import androidx.fragment.compose.AndroidFragment
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.pdf.viewer.fragment.PdfViewerFragment
-import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 // Maps white paper to charcoal and black ink to off-white, preserving alpha.

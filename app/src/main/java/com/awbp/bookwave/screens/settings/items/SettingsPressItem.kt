@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,6 +22,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.awbp.bookwave.core.ui.models.ImageSourceType
+import com.awbp.bookwave.core.ui.widget.BookWaveIcon
 import com.awbp.bookwave.screens.settings.items.models.SettingsItemBehaviour
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
@@ -31,7 +32,7 @@ fun SettingsPressItem(
     modifier: Modifier = Modifier,
     title: String,
     subTitle: String? = null,
-    image: ImageVector = Icons.Default.Settings,
+    sourceType: ImageSourceType = ImageSourceType.Vector(Icons.Default.Settings),
     cornerShape: Shape = LocalSettingsItemShape.current,
     behaviour: SettingsItemBehaviour = SettingsItemBehaviour.Single {
     }
@@ -46,10 +47,10 @@ fun SettingsPressItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        Icon(
+        BookWaveIcon(
             modifier = Modifier
                 .padding(end = 16.dp),
-            imageVector = image,
+            sourceType = sourceType,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary
         )
@@ -136,6 +137,6 @@ private fun Preview(
     SettingsPressItem(
         title = params.title,
         subTitle = params.subTitle,
-        image = params.image
+        sourceType = ImageSourceType.Vector(params.image)
     )
 }

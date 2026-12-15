@@ -1,4 +1,4 @@
-package com.awbp.bookwave.core.widget
+package com.awbp.bookwave.core.ui.widget
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -10,7 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import com.awbp.bookwave.core.widget.model.AppBarAction
+import com.awbp.bookwave.core.ui.widget.model.AppBarAction
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable

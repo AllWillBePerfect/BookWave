@@ -1,4 +1,4 @@
-package com.awbp.bookwave.core.widget
+package com.awbp.bookwave.core.ui.widget
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.ExperimentalMaterial3Api

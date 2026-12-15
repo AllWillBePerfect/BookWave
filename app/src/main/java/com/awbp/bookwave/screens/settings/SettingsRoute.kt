@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.settings.ThemeMode
-import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.ui.models.ImageSourceType
+import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.screens.settings.items.SettingsOptionItem
 import com.awbp.bookwave.screens.settings.items.SettingsPressItem
 import com.awbp.bookwave.screens.settings.items.SettingsSectionItem
@@ -153,7 +153,7 @@ private fun SettingsScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 title = "Полностью черный",
                                 subTitle = "Работает на OLED-экранах и включенной темной теме. \nЭкономит заряд батареи устройства.",
-                                image = Icons.AutoMirrored.Default.Send,
+                                sourceType = ImageSourceType.PainterResource(R.drawable.icon_battery_save),
                                 behaviour = SettingsItemBehaviour.Switch(
                                     isEnable = uiState.userSettings.isOledMode,
                                     onClick = { onAction(SettingsUiAction.SwitchIsOledMode) }
@@ -187,7 +187,7 @@ private fun SettingsScreen(
                         SettingsPressItem(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             title = "Вернутся на предыдущий экран",
-                            image = Icons.AutoMirrored.Default.ExitToApp,
+                            sourceType = ImageSourceType.Vector(Icons.AutoMirrored.Default.ExitToApp),
                             behaviour = SettingsItemBehaviour.Single {
                                 onBackClick()
                             }

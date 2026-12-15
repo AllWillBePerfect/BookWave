@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.awbp.bookwave.core.widget.BookWaveBottomSheet
+import com.awbp.bookwave.core.ui.widget.BookWaveBottomSheet
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable

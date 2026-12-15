@@ -1,4 +1,4 @@
-package com.awbp.bookwave.core.widget.model
+package com.awbp.bookwave.core.ui.widget.model
 
 import androidx.compose.ui.graphics.vector.ImageVector
 

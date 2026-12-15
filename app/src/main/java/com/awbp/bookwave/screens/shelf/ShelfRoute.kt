@@ -21,7 +21,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.library.LibraryError
-import com.awbp.bookwave.core.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable
