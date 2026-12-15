@@ -9,12 +9,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-
-private val LocalBackgroundColor = staticCompositionLocalOf { Color.Unspecified }
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -33,6 +30,7 @@ fun BookWaveTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
+    isOledMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -45,28 +43,24 @@ fun BookWaveTheme(
         else -> LightColorScheme
     }
 
-    val backgroundColor = colorScheme.surface
+    val appColors = if (darkTheme && isOledMode) {
+        colorScheme.copy(background = Color.Black, surface = Color.Black)
+    } else {
+        colorScheme
+    }
 
-    CompositionLocalProvider(
-        LocalBackgroundColor provides backgroundColor
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            content = {
-                BookWaveBackground {
-                    content()
-                }
-            }
-        )
+    MaterialTheme(colorScheme = appColors, typography = Typography) {
+        BookWaveBackground(content = content)
     }
 }
 
 @Composable
 fun BookWaveBackground(
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) = Surface(
-        color = LocalBackgroundColor.current,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surface,
         content = content
     )
 

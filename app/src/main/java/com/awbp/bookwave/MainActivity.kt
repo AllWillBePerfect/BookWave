@@ -62,7 +62,7 @@ private fun MainActivity.AppWrapper(
         }
     }
 
-    BookWaveTheme(darkTheme = darkTheme) {
+    BookWaveTheme(darkTheme = darkTheme, isOledMode = userSettings.isOledMode) {
         App(darkTheme = darkTheme, settingsViewModel = settingsViewModel)
     }
 }
