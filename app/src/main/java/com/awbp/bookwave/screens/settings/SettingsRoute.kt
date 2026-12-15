@@ -96,6 +96,25 @@ private fun SettingsScreen(
                     )
                 }
                 settingsSection {
+                    item {
+                        SettingsPressItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = "Динамические цвета",
+                            subTitle = "Использовать системную палитру Android для оформления приложения. Доступно на Android 12 и новее.",
+                            sourceType = ImageSourceType.PainterResource(R.drawable.icon_palette),
+                            behaviour = SettingsItemBehaviour.Switch(
+                                isEnable = uiState.userSettings.isDynamicColor,
+                                onClick = { onAction(SettingsUiAction.SwitchIsDynamicColor) }
+                            )
+                        )
+                    }
+                }
+
+                item {
+                    Spacer(modifier = Modifier.padding(vertical = 4.dp))
+                }
+
+                settingsSection {
                     items(themeOptions) { pair, shape ->
                         val selected = uiState.userSettings.themeMode == pair.first
                         SettingsOptionItem(

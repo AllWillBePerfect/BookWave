@@ -18,7 +18,7 @@ import javax.inject.Inject
 sealed interface SettingsUiState {
     data object Loading : SettingsUiState
     data class Success(
-        val userSettings: UserSettings = UserSettings(),
+        val userSettings: UserSettings = UserSettings.default(),
     ) : SettingsUiState
 }
 
@@ -28,6 +28,7 @@ sealed interface SettingsUiAction {
     ) : SettingsUiAction
 
     data object SwitchIsOledMode : SettingsUiAction
+    data object SwitchIsDynamicColor : SettingsUiAction
 }
 
 @HiltViewModel
@@ -39,13 +40,6 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState.Success(settings)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState.Loading)
 
-    val userSettingsState = uiState.map { state ->
-        when (state) {
-            is SettingsUiState.Success -> state.userSettings
-            SettingsUiState.Loading -> UserSettings()
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserSettings())
-
     private val _themeWriteFailed = MutableStateFlow(false)
     val themeWriteFailed = _themeWriteFailed.asStateFlow()
 
@@ -54,6 +48,7 @@ class SettingsViewModel @Inject constructor(
             val result = when (action) {
                 is SettingsUiAction.SetThemeMode -> repository.setThemeMode(action.themeMode)
                 SettingsUiAction.SwitchIsOledMode -> repository.toggleOledMode()
+                SettingsUiAction.SwitchIsDynamicColor -> repository.toggleDynamicColor()
             }
             _themeWriteFailed.value = result is AppResult.Failure
         }

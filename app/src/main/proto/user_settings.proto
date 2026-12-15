@@ -14,4 +14,5 @@ message UserSettings {
 
   ThemeMode theme_mode = 1;
   bool is_oled_mode = 2;
+  optional bool is_dynamic_color = 3;
 }

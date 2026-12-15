@@ -19,11 +19,15 @@ class SettingsRepository @Inject constructor(
                 ProtoThemeMode.THEME_MODE_DARK -> ThemeMode.DARK
                 ProtoThemeMode.THEME_MODE_SYSTEM, ProtoThemeMode.UNRECOGNIZED -> ThemeMode.SYSTEM
             }
-            UserSettings(themeMode = mode, isOledMode = settings.isOledMode)
+            UserSettings(
+                themeMode = mode,
+                isOledMode = settings.isOledMode,
+                isDynamicColor = settings.dynamicColorEnabled,
+            )
         }
         .catch { exception ->
             if (exception !is IOException) throw exception
-            emit(UserSettings())
+            emit(UserSettings.default())
         }
 
     suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError> {
@@ -37,6 +41,9 @@ class SettingsRepository @Inject constructor(
 
     suspend fun toggleOledMode(): AppResult<Unit, SettingsError> =
         write { localDataSource.toggleOledMode() }
+
+    suspend fun toggleDynamicColor(): AppResult<Unit, SettingsError> =
+        write { localDataSource.toggleDynamicColor() }
 
     private suspend fun write(update: suspend () -> Unit): AppResult<Unit, SettingsError> {
         return try {
