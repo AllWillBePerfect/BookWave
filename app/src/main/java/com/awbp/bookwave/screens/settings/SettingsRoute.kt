@@ -192,30 +192,6 @@ private fun SettingsScreen(
                 item {
                     Spacer(modifier = Modifier.padding(vertical = 4.dp))
                 }
-
-                settingsSection {
-                    item {
-                        SettingsPressItem(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            title = "Настройки",
-                            subTitle = "Поднастройки",
-                            behaviour = SettingsItemBehaviour.Switch(
-                                isEnable = isEnable,
-                                onClick = { isEnable = !isEnable }
-                            )
-                        )
-                    }
-                    item {
-                        SettingsPressItem(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            title = "Вернутся на предыдущий экран",
-                            sourceType = ImageSourceType.Vector(Icons.AutoMirrored.Default.ExitToApp),
-                            behaviour = SettingsItemBehaviour.Single {
-                                onBackClick()
-                            }
-                        )
-                    }
-                }
                 item {
                     Text(
                         text = if (BuildConfig.DEBUG) {
