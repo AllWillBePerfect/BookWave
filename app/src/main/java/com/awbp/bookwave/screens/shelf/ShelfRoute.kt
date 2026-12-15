@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.library.LibraryError
 import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.screens.shelf.widget.BookCardItem
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable
@@ -121,7 +122,7 @@ internal fun ShelfContent(
         }
 
         items(state.books, key = { it.id }) { book ->
-            PdfBookCard(
+            BookCardItem(
                 title = book.title,
                 onOpen = { onBookClick(book.id) },
                 onDelete = { onDeleteClick(book.id) },

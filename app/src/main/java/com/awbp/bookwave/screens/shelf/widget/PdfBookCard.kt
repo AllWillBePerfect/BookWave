@@ -1,4 +1,4 @@
-package com.awbp.bookwave.screens.shelf
+package com.awbp.bookwave.screens.shelf.widget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
