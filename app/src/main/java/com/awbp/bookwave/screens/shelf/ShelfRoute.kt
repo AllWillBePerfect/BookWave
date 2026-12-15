@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +28,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
 import com.awbp.bookwave.core.library.LibraryError
+import com.awbp.bookwave.core.ui.models.ImageSourceType
+import com.awbp.bookwave.core.ui.widget.BookWaveIcon
 import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.screens.shelf.widget.BookListItem
 import com.awbp.bookwave.screens.shelf.widget.BookCardItem
@@ -102,8 +105,14 @@ internal fun ShelfContent(
                 Button(onClick = onImportClick, enabled = !state.isImporting) {
                     Text(stringResource(R.string.shelf_import_pdf))
                 }
-                TextButton(onClick = onToggleLayout) {
-                    Text(if (listMode) "Карточками" else "Списком")
+                IconButton(onClick = onToggleLayout) {
+                    BookWaveIcon(
+                        sourceType =
+                        if (listMode)
+                            ImageSourceType.PainterResource(R.drawable.icon_grid)
+                        else ImageSourceType.PainterResource(R.drawable.icon_list),
+                        contentDescription = null
+                    )
                 }
             }
         }
