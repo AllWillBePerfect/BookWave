@@ -18,6 +18,16 @@ class SettingsLocalDataSource @Inject constructor(
         }
     }
 
+    suspend fun toggleShelfLayout() {
+        dataStore.updateData { settings ->
+            val next = when (settings.shelfLayout) {
+                UserSettings.ShelfLayout.SHELF_LAYOUT_LIST -> UserSettings.ShelfLayout.SHELF_LAYOUT_GRID
+                else -> UserSettings.ShelfLayout.SHELF_LAYOUT_LIST
+            }
+            settings.toBuilder().setShelfLayout(next).build()
+        }
+    }
+
     suspend fun toggleOledMode() {
         dataStore.updateData { settings ->
             settings.toBuilder().setIsOledMode(!settings.isOledMode).build()

@@ -12,7 +12,13 @@ message UserSettings {
     THEME_MODE_DARK = 2;
   }
 
+  enum ShelfLayout {
+    SHELF_LAYOUT_GRID = 0;
+    SHELF_LAYOUT_LIST = 1;
+  }
+
   ThemeMode theme_mode = 1;
   bool is_oled_mode = 2;
   optional bool is_dynamic_color = 3;
+  ShelfLayout shelf_layout = 4;
 }

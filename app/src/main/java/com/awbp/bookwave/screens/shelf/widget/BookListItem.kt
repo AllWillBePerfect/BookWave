@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,11 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.awbp.bookwave.R
 import com.awbp.bookwave.screens.shelf.widget.models.FileType
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
@@ -32,12 +29,15 @@ import com.awbp.bookwave.ui.theme.PreviewTheme
 fun BookListItem(
     title: String,
     onOpen: () -> Unit,
-    onDelete: () -> Unit,
+    onFavoriteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isFavorite: Boolean = false,
     fileType: FileType = FileType.PDF,
     author: String? = null,
     cover: Painter? = null,
+    lastPageIndex: Int? = null,
+    pageCount: Int? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -69,17 +69,26 @@ fun BookListItem(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                BookProgress(lastPageIndex, pageCount)
                 FileTypeBadge(fileType)
             }
 
-            IconButton(onClick = onDelete, enabled = enabled) {
-                Icon(Icons.Default.Delete, stringResource(R.string.shelf_delete_book, title))
+            if (onFavoriteClick != null) {
+                FavoriteButton(title, isFavorite, onFavoriteClick, enabled)
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
             }
-        }    }
+        }
+    }
 }
 
 @PreviewLightDark
 @Composable
 private fun Preview() = PreviewTheme {
-    BookListItem("Дюна", onOpen = {}, onDelete = {}, author = "Фрэнк Герберт", fileType = FileType.EPUB)
+    BookListItem("Дюна", onOpen = {}, onFavoriteClick = {}, author = "Фрэнк Герберт", fileType = FileType.EPUB)
 }

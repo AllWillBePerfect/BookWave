@@ -1,0 +1,29 @@
+package com.awbp.bookwave.screens.shelf.widget
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.awbp.bookwave.R
+
+@Composable
+internal fun BookProgress(lastPageIndex: Int?, pageCount: Int?) {
+    if (lastPageIndex == null || pageCount == null || pageCount <= 0) return
+    val current = lastPageIndex.coerceIn(0, pageCount - 1) + 1
+    val fraction = current.toFloat() / pageCount
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+        Text(
+            text = stringResource(R.string.shelf_progress, current, pageCount, (fraction * 100).toInt()),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}

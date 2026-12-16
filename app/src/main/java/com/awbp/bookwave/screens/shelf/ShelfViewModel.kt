@@ -1,7 +1,6 @@
 package com.awbp.bookwave.screens.shelf
 
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbp.bookwave.core.library.BookLibraryRepository
@@ -22,16 +21,19 @@ data class ShelfUiState(
     val isImporting: Boolean = false,
     val hasLoadError: Boolean = false,
     val importError: LibraryError? = null,
-    val deletingBookIds: Set<String> = emptySet(),
-    val hasDeleteError: Boolean = false,
+    val hasFavoriteError: Boolean = false,
 ) {
+    val lastOpenedBook: LocalBook? = books
+        .maxByOrNull { it.lastOpenedAt ?: Long.MIN_VALUE }
+        ?.takeIf { it.lastOpenedAt != null }
+
     companion object {
         fun fake(): ShelfUiState = ShelfUiState(
             books = listOf(
                 LocalBook("preview-1", "Мастер и Маргарита"),
                 LocalBook("preview-2", "Пикник на обочине"),
                 LocalBook("preview-3", "Маленький принц"),
-                LocalBook("preview-4", "Дюна"),
+                LocalBook("preview-4", "Дюна", "Фрэнк Герберт", pageCount = 349, lastPageIndex = 156, lastOpenedAt = 1L),
             ),
         )
     }
@@ -41,18 +43,12 @@ data class ShelfUiState(
 class ShelfViewModel @Inject constructor(
     private val repository: BookLibraryRepository,
     private val importBook: ImportBookUseCase,
-    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ShelfUiState(isLoading = true))
     val state = _state.asStateFlow()
 
-    val listMode = savedStateHandle.getStateFlow("listMode", false)
-
-    fun toggleLayout() {
-        savedStateHandle["listMode"] = !listMode.value
-    }
-
     init {
+        viewModelScope.launch { repository.fillMissingMetadata() }
         viewModelScope.launch {
             repository.books.collect { result ->
                 _state.update { state ->
@@ -69,19 +65,12 @@ class ShelfViewModel @Inject constructor(
         }
     }
 
-    fun deletePdf(bookId: String) {
-        if (bookId in _state.value.deletingBookIds) return
+    suspend fun loadCover(bookId: String) = repository.getCover(bookId)
 
-        _state.update {
-            it.copy(deletingBookIds = it.deletingBookIds + bookId, hasDeleteError = false)
-        }
+    fun toggleFavorite(bookId: String) {
         viewModelScope.launch {
-            try {
-                val result = repository.deletePdf(bookId)
-                _state.update { it.copy(hasDeleteError = result is AppResult.Failure) }
-            } finally {
-                _state.update { it.copy(deletingBookIds = it.deletingBookIds - bookId) }
-            }
+            val result = repository.toggleFavorite(bookId)
+            _state.update { it.copy(hasFavoriteError = result is AppResult.Failure) }
         }
     }
 

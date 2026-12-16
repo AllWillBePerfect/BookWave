@@ -1,53 +1,93 @@
 package com.awbp.bookwave.core.library
 
+import com.awbp.bookwave.core.database.BookDao
+import com.awbp.bookwave.core.database.BookEntity
+import com.awbp.bookwave.core.model.AppResult
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal class BookLibraryLocalDataSource(
     private val directory: File,
+    private val dao: BookDao,
 ) {
     private val mutex = Mutex()
+    private var indexed = false
 
-    suspend fun listBooks(): List<LocalBook> = mutex.withLock {
-        if (!directory.exists()) return@withLock emptyList()
+    suspend fun initialize() = mutex.withLock { indexExistingBooks() }
 
-        val entries = directory.listFiles() ?: throw IOException("Unable to read the book library.")
-        entries.filter { it.name.startsWith(INCOMING_PREFIX) }.forEach { it.deleteRecursively() }
-
-        entries.asSequence()
-            .filter { it.isDirectory && !it.name.startsWith(INCOMING_PREFIX) }
-            .sortedByDescending { it.lastModified() }
-            .mapNotNull { folder ->
-                pdfIn(folder)
-                    ?.let { file -> LocalBook(id = folder.name, title = file.nameWithoutExtension) }
+    // Recover interrupted filesystem changes and index pre-Room imports once per process.
+    private suspend fun indexExistingBooks() {
+        if (indexed) return
+        val known = dao.ids().toMutableSet()
+        val folders = if (directory.exists()) {
+            directory.listFiles() ?: throw IOException("Unable to read the book library.")
+        } else {
+            emptyArray()
+        }
+        for (folder in folders) {
+            if (folder.name.startsWith(INCOMING_PREFIX)) {
+                folder.deleteRecursively()
+                continue
             }
-            .toList()
+            if (!folder.isDirectory || !isBookId(folder.name)) continue
+            val file = pdfIn(folder) ?: continue
+            if (known.remove(folder.name)) continue
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            dao.insert(file.toBook(folder.name, digest.digest().toHexString()))
+        }
+        for (id in known) dao.delete(id)
+        indexed = true
     }
 
-    private fun pdfIn(folder: File): File? =
-        folder.listFiles()?.singleOrNull { it.isFile && it.extension == "pdf" }
+    private fun File.toBook(id: String, hash: String) = BookEntity(
+        id = id,
+        title = nameWithoutExtension,
+        sha256 = hash,
+        fileSize = length(),
+        addedAt = parentFile!!.lastModified(),
+    )
+
+    private fun isBookId(id: String): Boolean = try {
+        UUID.fromString(id).toString() == id
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+
+    private fun pdfIn(folder: File): File? {
+        val files = folder.listFiles() ?: throw IOException("Cannot read book folder.")
+        return files.singleOrNull { it.isFile && it.extension == "pdf" }
+    }
 
     suspend fun findPdf(bookId: String): File = mutex.withLock {
-        val id = try {
-            UUID.fromString(bookId)
-        } catch (_: IllegalArgumentException) {
-            throw IOException("Invalid book ID.")
-        }
-        if (id.toString() != bookId) throw IOException("Invalid book ID.")
+        if (!isBookId(bookId)) throw IOException("Invalid book ID.")
         pdfIn(File(directory, bookId)) ?: throw IOException("Book unavailable.")
     }
 
     suspend fun importPdf(
         fileName: String,
-        canOpenPdf: (File) -> Boolean,
+        preparePdf: (File) -> PdfMetadata?,
         openInput: () -> InputStream,
-    ): Boolean = mutex.withLock {
+    ): AppResult<Unit, LibraryError> = mutex.withLock {
+        indexExistingBooks()
         if (!directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Unable to create the book library.")
         }
@@ -58,8 +98,9 @@ internal class BookLibraryLocalDataSource(
 
         try {
             val file = File(staging, "${pdfTitle(fileName)}.pdf")
+            val digest = MessageDigest.getInstance("SHA-256")
             val coroutine = currentCoroutineContext()
-            openInput().use { input ->
+            DigestInputStream(openInput(), digest).use { input ->
                 file.outputStream().buffered().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -71,26 +112,50 @@ internal class BookLibraryLocalDataSource(
                 }
             }
 
-            coroutine.ensureActive()
-            if (file.length() == 0L || !canOpenPdf(file)) return@withLock false
-            coroutine.ensureActive()
-            if (!staging.renameTo(File(directory, id))) {
-                throw IOException("Unable to finish the book import.")
+            val hash = digest.digest().toHexString()
+            if (dao.containsHash(hash)) return@withLock AppResult.Failure(LibraryError.DUPLICATE)
+            val metadata = if (file.length() > 0) preparePdf(file) else null
+            if (metadata == null) {
+                return@withLock AppResult.Failure(LibraryError.INVALID_PDF)
             }
-            true
+
+            val book = file.toBook(id, hash).copy(
+                title = metadata.title ?: file.nameWithoutExtension,
+                author = metadata.author,
+                description = metadata.description,
+                pageCount = metadata.pageCount,
+            )
+            coroutine.ensureActive()
+            withContext(NonCancellable) {
+                val destination = File(directory, id)
+                if (!staging.renameTo(destination)) throw IOException("Unable to finish import.")
+                try {
+                    dao.insert(book)
+                } catch (error: Exception) {
+                    if (!destination.deleteRecursively()) indexed = false
+                    throw error
+                }
+            }
+            AppResult.Success(Unit)
         } finally {
             staging.deleteRecursively()
         }
     }
 
     suspend fun deletePdf(bookId: String) = mutex.withLock {
-        require(UUID.fromString(bookId).toString() == bookId) { "Invalid book ID." }
-
+        if (!isBookId(bookId)) throw IOException("Invalid book ID.")
+        indexExistingBooks()
         val folder = File(directory, bookId)
-        if (!folder.exists()) return@withLock
-
-        if (!folder.deleteRecursively()) {
-            throw IOException("Unable to delete the book.")
+        val trash = File(directory, "${INCOMING_PREFIX}$bookId")
+        withContext(NonCancellable) {
+            if (folder.exists() && !folder.renameTo(trash)) throw IOException("Cannot remove book.")
+            try {
+                dao.delete(bookId)
+            } catch (error: Exception) {
+                if (trash.exists() && !trash.renameTo(folder)) indexed = false
+                throw error
+            }
+            trash.deleteRecursively()
         }
     }
 

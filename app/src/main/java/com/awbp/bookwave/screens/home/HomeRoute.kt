@@ -23,7 +23,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.core.ui.widget.model.AppBarAction
 import com.awbp.bookwave.screens.shelf.ShelfContent
-import com.awbp.bookwave.screens.shelf.ShelfContentRoute
 import com.awbp.bookwave.screens.shelf.ShelfUiState
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
@@ -34,7 +33,7 @@ private enum class HomeTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun HomeRoute(
-    onBookClick: (String) -> Unit,
+    booksContent: @Composable () -> Unit,
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -44,7 +43,7 @@ fun HomeRoute(
         selectedTab = selectedTab,
         onTabSelected = { selectedTab = it },
         onSettingsClick = onSettingsClick,
-        booksContent = { ShelfContentRoute(onBookClick = onBookClick) },
+        booksContent = booksContent,
     )
 }
 

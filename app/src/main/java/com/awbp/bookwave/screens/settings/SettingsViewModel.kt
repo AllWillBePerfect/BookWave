@@ -43,6 +43,15 @@ class SettingsViewModel @Inject constructor(
     private val _themeWriteFailed = MutableStateFlow(false)
     val themeWriteFailed = _themeWriteFailed.asStateFlow()
 
+    private val _layoutWriteFailed = MutableStateFlow(false)
+    val layoutWriteFailed = _layoutWriteFailed.asStateFlow()
+
+    fun toggleShelfLayout() {
+        viewModelScope.launch {
+            _layoutWriteFailed.value = repository.toggleShelfLayout() is AppResult.Failure
+        }
+    }
+
     fun handle(action: SettingsUiAction) {
         viewModelScope.launch {
             val result = when (action) {

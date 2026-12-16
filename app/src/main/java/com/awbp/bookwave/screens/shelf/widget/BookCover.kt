@@ -13,6 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import java.io.File
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
@@ -51,6 +57,16 @@ internal fun BookCover(
             )
         }
     }
+}
+
+@Composable
+internal fun rememberBookCover(bookId: String, loadCover: suspend (String) -> File?): Painter? {
+    val file by produceState<File?>(initialValue = null, key1 = bookId) {
+        value = loadCover(bookId)
+    }
+    val painter = rememberAsyncImagePainter(file ?: return null)
+    val state by painter.state.collectAsStateWithLifecycle()
+    return painter.takeIf { state is AsyncImagePainter.State.Success }
 }
 
 @PreviewLightDark

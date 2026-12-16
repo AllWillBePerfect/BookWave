@@ -12,27 +12,53 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface ReaderUiState {
     data object Loading : ReaderUiState
     data object Unavailable : ReaderUiState
-    data class Ready(val uri: Uri) : ReaderUiState
+    data class Ready(val uri: Uri, val pageIndex: Int) : ReaderUiState
 }
 
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    repository: BookLibraryRepository,
+    private val repository: BookLibraryRepository,
 ) : ViewModel() {
+    private val bookId = savedStateHandle.toRoute<Route.Reader>().bookId
+    private val writes = Mutex()
+    private var currentPage = 0
     private val _state = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
     val state = _state.asStateFlow()
 
+    fun onOpened() {
+        viewModelScope.launch { repository.markOpened(bookId) }
+    }
+
+    fun onPageChanged(pageIndex: Int) {
+        if (pageIndex == currentPage) return
+        currentPage = pageIndex
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                writes.withLock {
+                    if (pageIndex == currentPage) repository.savePageIndex(bookId, pageIndex)
+                }
+            }
+        }
+    }
+
     init {
         viewModelScope.launch {
-            val bookId = savedStateHandle.toRoute<Route.Reader>().bookId
             _state.value = when (val result = repository.getPdfUri(bookId)) {
-                is AppResult.Success -> ReaderUiState.Ready(result.value)
+                is AppResult.Success -> {
+                    val progress = repository.lastPageIndex(bookId)
+                    currentPage = (progress as? AppResult.Success)?.value ?: 0
+                    ReaderUiState.Ready(result.value, currentPage)
+                }
                 is AppResult.Failure -> ReaderUiState.Unavailable
             }
         }

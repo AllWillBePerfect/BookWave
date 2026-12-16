@@ -2,6 +2,7 @@ package com.awbp.bookwave.core.settings
 
 import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.model.UserSettings
+import com.awbp.bookwave.core.settings.UserSettings.ShelfLayout as ProtoShelfLayout
 import com.awbp.bookwave.core.settings.UserSettings.ThemeMode as ProtoThemeMode
 import java.io.IOException
 import javax.inject.Inject
@@ -23,6 +24,10 @@ class SettingsRepository @Inject constructor(
                 themeMode = mode,
                 isOledMode = settings.isOledMode,
                 isDynamicColor = settings.dynamicColorEnabled,
+                shelfLayout = when (settings.shelfLayout) {
+                    ProtoShelfLayout.SHELF_LAYOUT_LIST -> ShelfLayout.LIST
+                    ProtoShelfLayout.SHELF_LAYOUT_GRID, ProtoShelfLayout.UNRECOGNIZED -> ShelfLayout.GRID
+                },
             )
         }
         .catch { exception ->
@@ -38,6 +43,9 @@ class SettingsRepository @Inject constructor(
         }
         return write { localDataSource.setThemeMode(protoMode) }
     }
+
+    suspend fun toggleShelfLayout(): AppResult<Unit, SettingsError> =
+        write { localDataSource.toggleShelfLayout() }
 
     suspend fun toggleOledMode(): AppResult<Unit, SettingsError> =
         write { localDataSource.toggleOledMode() }

@@ -1,6 +1,7 @@
 package com.awbp.bookwave.screens.reader
 
 import android.os.Build
+import android.os.Bundle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -14,7 +15,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.fragment.compose.AndroidFragment
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
 import com.awbp.bookwave.ui.theme.PreviewTheme
 
@@ -35,11 +35,17 @@ fun ReaderRoute(
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReaderScreen(state = state, darkTheme = darkTheme, onBackClick = onBackClick)
+    ReaderScreen(state, darkTheme, onBackClick, viewModel::onPageChanged, viewModel::onOpened)
 }
 
 @Composable
-private fun ReaderScreen(state: ReaderUiState, darkTheme: Boolean, onBackClick: () -> Unit) {
+private fun ReaderScreen(
+    state: ReaderUiState,
+    darkTheme: Boolean,
+    onBackClick: () -> Unit,
+    onPageChanged: (Int) -> Unit = {},
+    onOpened: () -> Unit = {},
+) {
     val title = (state as? ReaderUiState.Ready)?.uri?.lastPathSegment?.removeSuffix(".pdf")
     BookWaveScaffoldWrapper(
         title = title ?: "Чтение",
@@ -51,11 +57,16 @@ private fun ReaderScreen(state: ReaderUiState, darkTheme: Boolean, onBackClick: 
             ReaderUiState.Unavailable -> Text("Книга недоступна")
             is ReaderUiState.Ready -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    AndroidFragment<PdfViewerFragment>(
+                    AndroidFragment<ReaderPdfFragment>(
+                        arguments = Bundle().apply {
+                            putInt(ReaderPdfFragment.PAGE_INDEX, state.pageIndex)
+                        },
                         modifier = Modifier.fillMaxSize().graphicsLayer {
                             colorFilter = if (darkTheme) nightPageFilter else null
                         },
                     ) { viewer ->
+                        viewer.onOpened = onOpened
+                        viewer.onPageChanged = onPageChanged
                         if (viewer.documentUri != state.uri) viewer.documentUri = state.uri
                     }
                 } else {
