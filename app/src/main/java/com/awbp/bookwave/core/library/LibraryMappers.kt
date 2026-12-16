@@ -5,17 +5,20 @@ import com.awbp.bookwave.core.database.BookRow
 import com.awbp.bookwave.core.database.BookmarkEntity
 import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.BookDetails
+import com.awbp.bookwave.core.model.FileType
 import com.awbp.bookwave.core.model.PdfBookmark
 
 internal fun BookRow.asExternalModel() = Book(
     id = id, title = title, author = author, pageCount = pageCount,
     lastPageIndex = lastPageIndex, lastOpenedAt = lastOpenedAt, isFavorite = isFavorite,
+    fileType = FileType.valueOf(fileType), epubProgress = epubProgress,
 )
 
 internal fun BookEntity.asDetails() = BookDetails(
     book = Book(
         id = id, title = title, author = author, pageCount = pageCount,
         lastPageIndex = lastPageIndex, lastOpenedAt = lastOpenedAt, isFavorite = isFavorite,
+        fileType = FileType.valueOf(fileType), epubProgress = epubProgress,
     ),
     description = description,
     fileSize = fileSize,

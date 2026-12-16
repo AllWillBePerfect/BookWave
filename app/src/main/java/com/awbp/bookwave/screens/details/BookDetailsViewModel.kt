@@ -72,7 +72,7 @@ class BookDetailsViewModel @Inject constructor(
     private fun delete() {
         _uiState.update { it.copy(deleting = true, deleteFailed = false) }
         viewModelScope.launch {
-            val result = repository.deletePdf(bookId)
+            val result = repository.deleteBook(bookId)
             _uiState.update {
                 it.copy(
                     deleting = false,

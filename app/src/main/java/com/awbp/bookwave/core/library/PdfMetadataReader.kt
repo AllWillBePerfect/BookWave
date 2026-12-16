@@ -2,13 +2,13 @@ package com.awbp.bookwave.core.library
 
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import com.awbp.bookwave.core.model.PdfMetadata
+import com.awbp.bookwave.core.model.BookMetadata
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import java.io.File
 import java.io.IOException
 
 internal object PdfMetadataReader {
-    fun read(file: File, createCover: Boolean = false): PdfMetadata? {
+    fun read(file: File, createCover: Boolean = false): BookMetadata? {
         val pages = try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
@@ -26,7 +26,7 @@ internal object PdfMetadataReader {
         return try {
             PDDocument.load(file).use { document ->
                 val info = document.documentInformation
-                PdfMetadata(
+                BookMetadata(
                     pageCount = pages,
                     title = info.title.clean(512),
                     author = info.author.clean(512),
@@ -34,10 +34,10 @@ internal object PdfMetadataReader {
                 )
             }
         } catch (_: IOException) {
-            PdfMetadata(pages)
+            BookMetadata(pages)
         } catch (_: RuntimeException) {
             // Some readable PDFs contain malformed document information.
-            PdfMetadata(pages)
+            BookMetadata(pages)
         }
     }
 

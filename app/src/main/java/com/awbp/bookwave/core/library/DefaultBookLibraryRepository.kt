@@ -3,12 +3,14 @@ package com.awbp.bookwave.core.library
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import com.awbp.bookwave.core.model.FileType
+import kotlinx.coroutines.flow.first
 import android.provider.OpenableColumns
 import com.awbp.bookwave.core.database.BookDao
 import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.BookDetails
-import com.awbp.bookwave.core.model.PdfMetadata
+import com.awbp.bookwave.core.model.BookMetadata
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -53,7 +55,10 @@ internal class DefaultBookLibraryRepository @Inject constructor(
 
     override suspend fun getCover(bookId: String): File? = withContext(coverDispatcher) {
         try {
-            PdfCover.getOrCreate(localDataSource.findPdf(bookId))
+            val file = localDataSource.findBook(bookId)
+            if (file.extension.equals("epub", true)) {
+                File(file.parentFile, "cover.jpg").takeIf { it.length() > 0 }
+            } else PdfCover.getOrCreate(file)
         } catch (_: IOException) {
             null
         } catch (_: SecurityException) {
@@ -65,12 +70,12 @@ internal class DefaultBookLibraryRepository @Inject constructor(
         localDataSource.initialize()
         for (id in dao.missingMetadataIds()) {
             val file = try {
-                localDataSource.findPdf(id)
+                localDataSource.findBook(id)
             } catch (_: IOException) {
                 continue
             }
             val metadata = PdfMetadataReader.read(file) ?: continue
-            dao.updateMetadata(id, metadata.title, metadata.author, metadata.description, metadata.pageCount)
+            dao.updateMetadata(id, metadata.title, metadata.author, metadata.description, metadata.pageCount ?: continue)
         }
         AppResult.Success(Unit)
     }
@@ -80,8 +85,21 @@ internal class DefaultBookLibraryRepository @Inject constructor(
         AppResult.Success(Unit)
     }
 
-    override suspend fun getPdfUri(bookId: String): AppResult<Uri, LibraryError> = performIo {
-        AppResult.Success(Uri.fromFile(localDataSource.findPdf(bookId)))
+    override suspend fun epubSource(bookId: String): AppResult<EpubSource, LibraryError> = performIo {
+        val row = dao.observeBook(bookId).first() ?: throw IOException("Missing book")
+        if (row.fileType != FileType.EPUB.name) throw IOException("Expected EPUB")
+        AppResult.Success(EpubSource(localDataSource.findBook(bookId), row.epubLocator))
+    }
+
+    override suspend fun saveEpubPosition(
+        bookId: String, locator: String, progress: Double?,
+    ): AppResult<Unit, LibraryError> = performIo {
+        dao.saveEpubPosition(bookId, locator, progress?.coerceIn(0.0, 1.0))
+        AppResult.Success(Unit)
+    }
+
+    override suspend fun getBookUri(bookId: String): AppResult<Uri, LibraryError> = performIo {
+        AppResult.Success(Uri.fromFile(localDataSource.findBook(bookId)))
     }
 
     override suspend fun lastPageIndex(bookId: String): AppResult<Int, LibraryError> = performIo {
@@ -93,14 +111,14 @@ internal class DefaultBookLibraryRepository @Inject constructor(
         AppResult.Success(Unit)
     }
 
-    override suspend fun deletePdf(bookId: String): AppResult<Unit, LibraryError> = performIo {
-        localDataSource.deletePdf(bookId)
+    override suspend fun deleteBook(bookId: String): AppResult<Unit, LibraryError> = performIo {
+        localDataSource.deleteBook(bookId)
         AppResult.Success(Unit)
     }
 
-    override suspend fun importPdf(
+    override suspend fun importBook(
         uri: Uri,
-        preparePdf: (File) -> PdfMetadata?,
+        prepareBook: suspend (File) -> BookMetadata?,
     ): AppResult<Unit, LibraryError> = performIo {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
             throw IOException("Unable to read the selected document URI.")
@@ -112,7 +130,13 @@ internal class DefaultBookLibraryRepository @Inject constructor(
                 if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
             } ?: "PDF"
 
-        localDataSource.importPdf(fileName, preparePdf) {
+        val format = when {
+            fileName.endsWith(".epub", true) -> FileType.EPUB
+            fileName.endsWith(".pdf", true) -> FileType.PDF
+            resolver.getType(uri) == "application/epub+zip" -> FileType.EPUB
+            else -> FileType.PDF
+        }
+        localDataSource.importBook(fileName, prepareBook, format) {
             resolver.openInputStream(uri)
                 ?: throw IOException("Unable to open the selected document.")
         }

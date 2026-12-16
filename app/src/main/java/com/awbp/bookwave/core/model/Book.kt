@@ -9,6 +9,7 @@ data class Book(
     val lastOpenedAt: Long? = null,
     val isFavorite: Boolean = false,
     val fileType: FileType = FileType.PDF,
+    val epubProgress: Double? = null,
 )
 
 data class BookDetails(

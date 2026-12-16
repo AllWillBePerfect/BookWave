@@ -13,7 +13,15 @@ import androidx.compose.ui.unit.dp
 import com.awbp.bookwave.R
 
 @Composable
-internal fun BookProgress(lastPageIndex: Int?, pageCount: Int?) {
+internal fun BookProgress(lastPageIndex: Int?, pageCount: Int?, epubProgress: Double? = null) {
+    if (epubProgress != null) {
+        val progress = epubProgress.toFloat().coerceIn(0f, 1f)
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            Text("${(progress * 100).toInt()} %", style = MaterialTheme.typography.labelSmall)
+        }
+        return
+    }
     if (lastPageIndex == null || pageCount == null || pageCount <= 0) return
     val current = lastPageIndex.coerceIn(0, pageCount - 1) + 1
     val fraction = current.toFloat() / pageCount

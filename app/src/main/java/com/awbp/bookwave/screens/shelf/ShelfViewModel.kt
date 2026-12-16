@@ -50,7 +50,7 @@ data class ShelfUiState(
 sealed interface ShelfUiAction {
     data object ToggleLayout : ShelfUiAction
     data class ToggleFavorite(val bookId: String) : ShelfUiAction
-    data class ImportPdf(val uri: Uri) : ShelfUiAction
+    data class ImportBook(val uri: Uri) : ShelfUiAction
 }
 
 @HiltViewModel
@@ -90,7 +90,7 @@ class ShelfViewModel @Inject constructor(
         when (action) {
             ShelfUiAction.ToggleLayout -> toggleLayout()
             is ShelfUiAction.ToggleFavorite -> toggleFavorite(action.bookId)
-            is ShelfUiAction.ImportPdf -> importPdf(action.uri)
+            is ShelfUiAction.ImportBook -> startImport(action.uri)
         }
     }
 
@@ -108,7 +108,7 @@ class ShelfViewModel @Inject constructor(
         }
     }
 
-    private fun importPdf(uri: Uri) {
+    private fun startImport(uri: Uri) {
         if (_uiState.value.isImporting) return
 
         _uiState.update { it.copy(isImporting = true, importError = null) }

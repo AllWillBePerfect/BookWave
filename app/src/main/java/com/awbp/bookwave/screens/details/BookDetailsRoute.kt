@@ -24,6 +24,7 @@ import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
 import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.BookDetails
+import com.awbp.bookwave.core.model.FileType
 import com.awbp.bookwave.core.ui.book.BookCover
 import com.awbp.bookwave.core.ui.book.BookProgress
 import com.awbp.bookwave.core.ui.book.FavoriteButton
@@ -35,7 +36,7 @@ import java.util.Date
 @Composable
 fun BookDetailsRoute(
     onBackClick: () -> Unit,
-    onRead: (String) -> Unit,
+    onRead: (Book) -> Unit,
     onTryReader: (String) -> Unit,
     viewModel: BookDetailsViewModel = hiltViewModel(),
 ) {
@@ -59,7 +60,7 @@ private fun BookDetailsScreen(
     state: BookDetailsUiState,
     cover: Painter?,
     onBackClick: () -> Unit,
-    onRead: (String) -> Unit,
+    onRead: (Book) -> Unit,
     onTryReader: (String) -> Unit,
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
@@ -97,14 +98,14 @@ private fun BookDetailsScreen(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            BookProgress(book.lastPageIndex, book.pageCount)
+            BookProgress(book.lastPageIndex, book.pageCount, book.epubProgress)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    onClick = { onRead(book.id) }, enabled = enabled,
+                    onClick = { onRead(book) }, enabled = enabled,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(
@@ -114,12 +115,14 @@ private fun BookDetailsScreen(
                 }
                 FavoriteButton(book.title, book.isFavorite, onFavorite, enabled)
             }
-            OutlinedButton(
-                onClick = { onTryReader(book.id) },
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            ) {
-                Text("Попробовать новую читалку")
+            if (book.fileType == FileType.PDF) {
+                OutlinedButton(
+                    onClick = { onTryReader(book.id) },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                ) {
+                    Text("Попробовать новую читалку")
+                }
             }
             if (state.favoriteFailed) {
                 Text(stringResource(R.string.favorite_error), color = MaterialTheme.colorScheme.error)

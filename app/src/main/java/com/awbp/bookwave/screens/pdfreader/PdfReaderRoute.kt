@@ -3,6 +3,8 @@
 package com.awbp.bookwave.screens.pdfreader
 
 import androidx.compose.runtime.*
+import com.awbp.bookwave.core.tts.SpeechBook
+import com.awbp.bookwave.core.ui.reader.SpeechControls
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +47,12 @@ fun PdfReaderRoute(
     PdfReaderScreen(
         state = screenState,
         bookmarks = bookmarks,
+        speech = {
+            val source = (documentState as? PdfDocumentState.Open)?.source
+            if (source != null && screenState is PdfScreenState.Ready) {
+                SpeechControls(compact = true) { SpeechBook.Pdf(source.uri, screenState.page) }
+            }
+        },
         onBookmarkAction = bookmarksViewModel::onAction,
         readerSettings = settings,
         onSettingsAction = settingsViewModel::onAction,

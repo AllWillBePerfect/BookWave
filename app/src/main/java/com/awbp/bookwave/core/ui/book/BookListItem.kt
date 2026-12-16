@@ -38,6 +38,7 @@ fun BookListItem(
     cover: Painter? = null,
     lastPageIndex: Int? = null,
     pageCount: Int? = null,
+    epubProgress: Double? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -69,7 +70,7 @@ fun BookListItem(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                BookProgress(lastPageIndex, pageCount)
+                BookProgress(lastPageIndex, pageCount, epubProgress)
                 FileTypeBadge(fileType)
             }
 

@@ -11,9 +11,31 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
+private const val EPUB_PREFIX = "epub:"
+
 internal class DefaultBookmarkRepository @Inject constructor(
     private val bookmarks: BookmarkDao,
 ) : BookmarkRepository {
+    override fun observeEpubBookmarks(bookId: String): Flow<AppResult<List<String>, LibraryError>> =
+        bookmarks.observe(bookId)
+            .map<List<BookmarkEntity>, AppResult<List<String>, LibraryError>> { rows ->
+                AppResult.Success(rows.mapNotNull {
+                    it.location.takeIf { key -> key.startsWith(EPUB_PREFIX) }?.removePrefix(EPUB_PREFIX)
+                })
+            }
+            .catch { error -> emit(AppResult.Failure(error.libraryError())) }
+            .flowOn(Dispatchers.IO)
+
+    override suspend fun addEpubBookmark(bookId: String, locator: String) = performIo {
+        bookmarks.add(BookmarkEntity(bookId, EPUB_PREFIX + locator))
+        AppResult.Success(Unit)
+    }
+
+    override suspend fun removeEpubBookmark(bookId: String, locator: String) = performIo {
+        bookmarks.remove(bookId, EPUB_PREFIX + locator)
+        AppResult.Success(Unit)
+    }
+
     override fun observeBookmarks(bookId: String): Flow<AppResult<List<PdfBookmark>, LibraryError>> =
         bookmarks.observe(bookId)
             .map<List<BookmarkEntity>, AppResult<List<PdfBookmark>, LibraryError>> { rows ->

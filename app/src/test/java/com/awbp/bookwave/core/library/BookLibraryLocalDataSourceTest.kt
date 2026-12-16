@@ -4,7 +4,7 @@ import com.awbp.bookwave.core.database.BookDao
 import com.awbp.bookwave.core.database.BookEntity
 import com.awbp.bookwave.core.database.BookRow
 import com.awbp.bookwave.core.model.AppResult
-import com.awbp.bookwave.core.model.PdfMetadata
+import com.awbp.bookwave.core.model.BookMetadata
 import java.util.UUID
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -25,17 +25,17 @@ class BookLibraryLocalDataSourceTest {
         val source = BookLibraryLocalDataSource(directory, dao)
         val payload = "example".toByteArray()
 
-        val rejected = source.importPdf("Rejected.pdf", preparePdf = { null }) {
+        val rejected = source.importBook("Rejected.pdf", prepareBook = { null }) {
             payload.inputStream()
         }
 
         assertEquals(AppResult.Failure(LibraryError.INVALID_PDF), rejected)
         assertTrue(directory.listFiles().orEmpty().isEmpty())
 
-        val accepted = source.importPdf(
+        val accepted = source.importBook(
             "Accepted.pdf",
-            preparePdf = { stagedFile ->
-                if (stagedFile.readBytes().contentEquals(payload)) PdfMetadata(7) else null
+            prepareBook = { stagedFile ->
+                if (stagedFile.readBytes().contentEquals(payload)) BookMetadata(7) else null
             },
         ) {
             payload.inputStream()
@@ -61,18 +61,18 @@ class BookLibraryLocalDataSourceTest {
         assertEquals(ids.toSet(), dao.rows.keys)
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             dao.rows.getValue(ids.first()).sha256)
-        source.deletePdf(ids.first())
-        val duplicate = source.importPdf("renamed.pdf", { error("Duplicate parsed twice") }) { "abc".byteInputStream() }
+        source.deleteBook(ids.first())
+        val duplicate = source.importBook("renamed.pdf", { error("Duplicate parsed twice") }) { "abc".byteInputStream() }
         assertEquals(AppResult.Failure(LibraryError.DUPLICATE), duplicate)
         assertEquals(listOf(ids.last()), directory.list()!!.toList())
-        source.deletePdf(ids.last())
-        val result = source.importPdf("new.pdf", { PdfMetadata(12, "Дюна", "Фрэнк Герберт", "Роман") }) { "abc".byteInputStream() }
+        source.deleteBook(ids.last())
+        val result = source.importBook("new.pdf", { BookMetadata(12, "Дюна", "Фрэнк Герберт", "Роман") }) { "abc".byteInputStream() }
         assertEquals(AppResult.Success(Unit), result)
         val book = dao.rows.values.single()
         assertEquals("Дюна", book.title)
         assertEquals("Фрэнк Герберт", book.author)
         assertEquals("Роман", book.description)
-        assertEquals("abc", source.findPdf(dao.rows.keys.single()).readText())
+        assertEquals("abc", source.findBook(dao.rows.keys.single()).readText())
     }
 
     private class FakeBookDao : BookDao {
@@ -87,6 +87,10 @@ class BookLibraryLocalDataSourceTest {
         override suspend fun containsHash(hash: String) = rows.values.any { it.sha256 == hash }
 
         override suspend fun lastPageIndex(id: String) = rows[id]?.lastPageIndex
+
+        override suspend fun saveEpubPosition(id: String, locator: String, progress: Double?) {
+            rows[id]?.let { rows[id] = it.copy(epubLocator = locator, epubProgress = progress) }
+        }
 
         override suspend fun savePageIndex(id: String, pageIndex: Int) {
             rows[id]?.let { rows[id] = it.copy(lastPageIndex = pageIndex) }

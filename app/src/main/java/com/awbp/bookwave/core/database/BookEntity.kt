@@ -18,4 +18,7 @@ data class BookEntity(
     val pageCount: Int? = null,
     val lastOpenedAt: Long? = null,
     @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false,
+    @ColumnInfo(defaultValue = "'PDF'") val fileType: String = "PDF",
+    val epubLocator: String? = null,
+    val epubProgress: Double? = null,
 )

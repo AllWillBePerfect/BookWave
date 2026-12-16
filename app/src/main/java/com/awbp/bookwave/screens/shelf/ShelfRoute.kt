@@ -33,6 +33,7 @@ import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
 import com.awbp.bookwave.core.designsystem.model.ImageSourceType
 import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.core.library.LibraryError
+import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.ui.book.BookCardItem
 import com.awbp.bookwave.core.ui.book.BookListItem
@@ -42,7 +43,7 @@ import java.io.File
 @Composable
 fun ShelfScreenRoute(
     onBookClick: (String) -> Unit,
-    onContinueReading: (String) -> Unit,
+    onContinueReading: (Book) -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
     onBackClick: (() -> Unit)? = null,
 ) {
@@ -58,18 +59,18 @@ fun ShelfScreenRoute(
 @Composable
 fun ShelfContentRoute(
     onBookClick: (String) -> Unit,
-    onContinueReading: (String) -> Unit,
+    onContinueReading: (Book) -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val openPdf = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let { viewModel.onAction(ShelfUiAction.ImportPdf(it)) }
+    val openBookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.onAction(ShelfUiAction.ImportBook(it)) }
     }
 
     ShelfContent(
         state = state,
         onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
-        onImportClick = { openPdf.launch("application/pdf") },
+        onImportClick = { openBookPicker.launch(arrayOf("application/pdf", "application/epub+zip")) },
         onBookClick = onBookClick,
         onContinueReading = onContinueReading,
         onFavoriteClick = { viewModel.onAction(ShelfUiAction.ToggleFavorite(it)) },
@@ -95,7 +96,7 @@ internal fun ShelfContent(
     state: ShelfUiState,
     onToggleLayout: () -> Unit = {},
     onBookClick: (String) -> Unit = {},
-    onContinueReading: (String) -> Unit = {},
+    onContinueReading: (Book) -> Unit = {},
     onImportClick: () -> Unit = {},
     onFavoriteClick: (String) -> Unit = {},
     loadCover: suspend (String) -> File? = { null },
@@ -124,7 +125,8 @@ internal fun ShelfContent(
                     cover = rememberBookCover(book.id, loadCover),
                     lastPageIndex = book.lastPageIndex,
                     pageCount = book.pageCount,
-                    onOpen = { onContinueReading(book.id) },
+                    epubProgress = book.epubProgress,
+                    onOpen = { onContinueReading(book) },
                 )
             }
         }
@@ -175,6 +177,7 @@ internal fun ShelfContent(
                 val message = when {
                     state.hasFavoriteError -> R.string.favorite_error
                     state.importError == LibraryError.DUPLICATE -> R.string.shelf_duplicate_pdf
+                    state.importError == LibraryError.INVALID_EPUB -> R.string.shelf_invalid_epub
                     state.importError == LibraryError.INVALID_PDF -> R.string.shelf_invalid_pdf
                     state.importError != null -> R.string.shelf_import_failed
                     else -> R.string.shelf_load_failed
@@ -208,6 +211,7 @@ internal fun ShelfContent(
                     cover = cover,
                     lastPageIndex = book.lastPageIndex,
                     pageCount = book.pageCount,
+                    epubProgress = book.epubProgress,
                     onOpen = open,
                     onFavoriteClick = toggleFavorite,
                     isFavorite = book.isFavorite,
@@ -220,6 +224,7 @@ internal fun ShelfContent(
                     cover = cover,
                     lastPageIndex = book.lastPageIndex,
                     pageCount = book.pageCount,
+                    epubProgress = book.epubProgress,
                     onOpen = open,
                     onFavoriteClick = toggleFavorite,
                     isFavorite = book.isFavorite,

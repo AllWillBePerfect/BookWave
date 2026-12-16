@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BookDao {
-    @Query("SELECT id, title, author, pageCount, lastPageIndex, lastOpenedAt, isFavorite FROM books ORDER BY addedAt DESC, id")
+    @Query("SELECT id, title, author, pageCount, lastPageIndex, lastOpenedAt, isFavorite, fileType, epubProgress FROM books ORDER BY addedAt DESC, id")
     fun observeBooks(): Flow<List<BookRow>>
 
     @Query("SELECT * FROM books WHERE id = :id")
@@ -28,7 +28,7 @@ interface BookDao {
     @Query("UPDATE books SET lastPageIndex = :pageIndex WHERE id = :id")
     suspend fun savePageIndex(id: String, pageIndex: Int)
 
-    @Query("SELECT id FROM books WHERE pageCount IS NULL ORDER BY addedAt DESC")
+    @Query("SELECT id FROM books WHERE pageCount IS NULL AND fileType = 'PDF' ORDER BY addedAt DESC")
     suspend fun missingMetadataIds(): List<String>
 
     @Query("""
@@ -38,8 +38,11 @@ interface BookDao {
     """)
     suspend fun updateMetadata(id: String, title: String?, author: String?, description: String?, pageCount: Int)
 
-    @Query("UPDATE books SET lastOpenedAt = :time, lastPageIndex = COALESCE(lastPageIndex, 0) WHERE id = :id")
+    @Query("UPDATE books SET lastOpenedAt = :time, lastPageIndex = CASE WHEN fileType = 'PDF' THEN COALESCE(lastPageIndex, 0) ELSE lastPageIndex END WHERE id = :id")
     suspend fun markOpened(id: String, time: Long)
+
+    @Query("UPDATE books SET epubLocator = :locator, epubProgress = :progress WHERE id = :id AND fileType = 'EPUB'")
+    suspend fun saveEpubPosition(id: String, locator: String, progress: Double?)
 
     @Insert
     suspend fun insert(book: BookEntity)

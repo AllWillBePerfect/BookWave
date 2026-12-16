@@ -6,7 +6,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.awbp.bookwave.core.tts.SpeechBook
+import com.awbp.bookwave.core.ui.reader.SpeechControls
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -53,7 +58,15 @@ private fun ReaderScreen(
     onOpened: () -> Unit = {},
 ) {
     val title = (state as? ReaderUiState.Ready)?.uri?.lastPathSegment?.removeSuffix(".pdf")
+    val page = remember(state) { mutableIntStateOf((state as? ReaderUiState.Ready)?.pageIndex ?: 0) }
     BookWaveScaffoldWrapper(
+        bottomBar = {
+            if (state is ReaderUiState.Ready && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                androidx.compose.foundation.layout.Row(Modifier.navigationBarsPadding()) {
+                    SpeechControls { SpeechBook.Pdf(state.uri, page.intValue) }
+                }
+            }
+        },
         title = title ?: "Чтение",
         onNavigationIconClick = onBackClick,
         isLoading = state == ReaderUiState.Loading,
@@ -72,7 +85,7 @@ private fun ReaderScreen(
                         },
                     ) { viewer ->
                         viewer.onOpened = onOpened
-                        viewer.onPageChanged = onPageChanged
+                        viewer.onPageChanged = { page.intValue = it; onPageChanged(it) }
                         if (viewer.documentUri != state.uri) viewer.documentUri = state.uri
                     }
                 } else {

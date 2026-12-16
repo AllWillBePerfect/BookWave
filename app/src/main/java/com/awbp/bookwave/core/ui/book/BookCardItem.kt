@@ -28,6 +28,7 @@ fun BookCardItem(
     cover: Painter? = null,
     lastPageIndex: Int? = null,
     pageCount: Int? = null,
+    epubProgress: Double? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
@@ -66,7 +67,7 @@ fun BookCardItem(
                 Text(author, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            BookProgress(lastPageIndex, pageCount)
+            BookProgress(lastPageIndex, pageCount, epubProgress)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

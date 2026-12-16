@@ -13,13 +13,13 @@
     <string name="shelf_show_list">Показать списком</string>
     <string name="shelf_continue_reading">Продолжить чтение</string>
     <string name="shelf_library">Библиотека</string>
-    <string name="shelf_import_pdf">Добавить PDF</string>
+    <string name="shelf_import_pdf">Добавить PDF или EPUB</string>
     <string name="shelf_no_books">На полке пока нет книг</string>
-    <string name="shelf_import_failed">Не удалось добавить PDF. Попробуйте выбрать файл ещё раз.</string>
+    <string name="shelf_import_failed">Не удалось добавить книгу. Попробуйте выбрать файл ещё раз.</string>
     <string name="shelf_load_failed">Не удалось загрузить список книг.</string>
     <string name="shelf_delete_book">Удалить книгу «%1$s»</string>
     <string name="shelf_delete_failed">Не удалось удалить книгу. Попробуйте ещё раз.</string>
-    <string name="shelf_duplicate_pdf">Этот PDF уже есть на полке.</string>
+    <string name="shelf_duplicate_pdf">Эта книга уже есть на полке.</string>
     <string name="shelf_invalid_pdf">Не удалось открыть PDF. Проверьте, что файл читается и не защищён паролем.</string>
     <string name="shelf_progress">%1$d / %2$d · %3$d%%</string>
     <string name="favorite_add">Добавить «%1$s» в избранное</string>
@@ -36,4 +36,17 @@
     <string name="details_delete">Удалить с полки</string>
     <string name="details_confirm">Удалить</string>
     <string name="details_delete_message">Копия книги и прогресс чтения будут удалены из BookWave. Исходный файл останется на устройстве.</string>
+    <string name="shelf_invalid_epub">Не удалось открыть EPUB. Проверьте файл и убедитесь, что он не защищён DRM.</string>
+    <string name="epub_previous">Предыдущая страница</string>
+    <string name="epub_next">Следующая страница</string>
+    <string name="epub_unavailable">Не удалось открыть EPUB. Проверьте доступность книги.</string>
+    <string name="epub_chapters">Оглавление</string>
+    <string name="epub_bookmarks">Закладки</string>
+    <string name="epub_add">Добавить закладку</string>
+    <string name="epub_saved">Закладка добавлена</string>
+    <string name="epub_empty">Здесь появятся ваши закладки</string>
+    <string name="epub_remove">Удалить закладку</string>
+    <string name="epub_section">Раздел %1$d</string>
+    <string name="epub_jump_failed">Не удалось перейти к этому месту.</string>
+    <string name="epub_bookmark_error">Не удалось загрузить или сохранить закладки.</string>
 </resources>

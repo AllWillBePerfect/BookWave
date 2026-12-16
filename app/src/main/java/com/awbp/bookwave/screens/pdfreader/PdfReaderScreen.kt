@@ -31,6 +31,7 @@ internal fun PdfReaderScreen(
     onSettingsAction: (ReaderSettingsUiAction) -> Unit,
     onBackClick: () -> Unit,
     onSeek: (Int) -> Unit,
+    speech: @Composable () -> Unit = {},
     pages: @Composable (modifier: Modifier, theme: PageTheme, onTap: () -> Unit) -> Unit,
 ) {
     val preferences = readerSettings.preferences
@@ -75,7 +76,10 @@ internal fun PdfReaderScreen(
             }
             pages(Modifier.weight(1f).fillMaxWidth(), theme) { controls = !controls }
             if (controls) {
-                ReaderBottomBar(state.page, state.pageCount, onSeek)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    speech()
+                    Box(Modifier.weight(1f)) { ReaderBottomBar(state.page, state.pageCount, onSeek) }
+                }
             }
         }
         ReaderSettingsSheet(

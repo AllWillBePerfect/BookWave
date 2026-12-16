@@ -3,6 +3,9 @@ package com.awbp.bookwave
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import com.awbp.bookwave.core.model.Book
+import com.awbp.bookwave.core.model.FileType
+import com.awbp.bookwave.screens.epubreader.EpubReaderRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -30,6 +33,9 @@ sealed interface Route {
     data class BookDetails(val bookId: String) : Route
 
     @Serializable
+    data class EpubReader(val bookId: String) : Route
+
+    @Serializable
     data class Reader(val bookId: String, val experimental: Boolean = false) : Route
 }
 
@@ -39,8 +45,11 @@ internal fun BookWaveNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
-    val openBook: (String) -> Unit = { bookId ->
-        navController.navigate(Route.Reader(bookId)) { launchSingleTop = true }
+    val openBook: (Book) -> Unit = { book ->
+        when (book.fileType) {
+            FileType.PDF -> navController.navigate(Route.Reader(book.id)) { launchSingleTop = true }
+            FileType.EPUB -> navController.navigate(Route.EpubReader(book.id)) { launchSingleTop = true }
+        }
     }
     val openDetails: (String) -> Unit = { bookId ->
         navController.navigate(Route.BookDetails(bookId)) { launchSingleTop = true }
@@ -78,6 +87,9 @@ internal fun BookWaveNavHost(
                     navController.navigate(Route.Reader(id, experimental = true)) { launchSingleTop = true }
                 },
             )
+        }
+        composable<Route.EpubReader> {
+            EpubReaderRoute(darkTheme = darkTheme, onBackClick = { navController.popBackStack() })
         }
         composable<Route.Reader> { entry ->
             if (entry.toRoute<Route.Reader>().experimental) {

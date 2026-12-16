@@ -8,4 +8,6 @@ data class BookRow(
     val lastPageIndex: Int?,
     val lastOpenedAt: Long?,
     val isFavorite: Boolean,
+    val fileType: String = "PDF",
+    val epubProgress: Double? = null,
 )

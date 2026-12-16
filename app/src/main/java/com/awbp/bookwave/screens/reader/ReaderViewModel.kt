@@ -61,7 +61,7 @@ class ReaderViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            _uiState.value = when (val result = repository.getPdfUri(bookId)) {
+            _uiState.value = when (val result = repository.getBookUri(bookId)) {
                 is AppResult.Success -> {
                     val progress = repository.lastPageIndex(bookId)
                     currentPage = (progress as? AppResult.Success)?.value ?: 0

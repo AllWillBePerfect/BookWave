@@ -3,8 +3,8 @@ package com.awbp.bookwave.core.library
 import com.awbp.bookwave.core.database.BookDao
 import com.awbp.bookwave.core.database.BookEntity
 import com.awbp.bookwave.core.model.AppResult
-import com.awbp.bookwave.core.model.Book
-import com.awbp.bookwave.core.model.PdfMetadata
+import com.awbp.bookwave.core.model.FileType
+import com.awbp.bookwave.core.model.BookMetadata
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -42,7 +42,7 @@ internal class BookLibraryLocalDataSource(
                 continue
             }
             if (!folder.isDirectory || !isBookId(folder.name)) continue
-            val file = pdfIn(folder) ?: continue
+            val file = bookIn(folder) ?: continue
             if (known.remove(folder.name)) continue
             val digest = MessageDigest.getInstance("SHA-256")
             file.inputStream().buffered().use { input ->
@@ -63,6 +63,7 @@ internal class BookLibraryLocalDataSource(
     private fun File.toBook(id: String, hash: String) = BookEntity(
         id = id,
         title = nameWithoutExtension,
+        fileType = extension.uppercase(),
         sha256 = hash,
         fileSize = length(),
         addedAt = parentFile!!.lastModified(),
@@ -74,19 +75,20 @@ internal class BookLibraryLocalDataSource(
         false
     }
 
-    private fun pdfIn(folder: File): File? {
+    private fun bookIn(folder: File): File? {
         val files = folder.listFiles() ?: throw IOException("Cannot read book folder.")
-        return files.singleOrNull { it.isFile && it.extension == "pdf" }
+        return files.singleOrNull { it.isFile && it.extension.lowercase() in setOf("pdf", "epub") }
     }
 
-    suspend fun findPdf(bookId: String): File = mutex.withLock {
+    suspend fun findBook(bookId: String): File = mutex.withLock {
         if (!isBookId(bookId)) throw IOException("Invalid book ID.")
-        pdfIn(File(directory, bookId)) ?: throw IOException("Book unavailable.")
+        bookIn(File(directory, bookId)) ?: throw IOException("Book unavailable.")
     }
 
-    suspend fun importPdf(
+    suspend fun importBook(
         fileName: String,
-        preparePdf: (File) -> PdfMetadata?,
+        prepareBook: suspend (File) -> BookMetadata?,
+        format: FileType = if (fileName.endsWith(".epub", true)) FileType.EPUB else FileType.PDF,
         openInput: () -> InputStream,
     ): AppResult<Unit, LibraryError> = mutex.withLock {
         indexExistingBooks()
@@ -99,7 +101,7 @@ internal class BookLibraryLocalDataSource(
         if (!staging.mkdir()) throw IOException("Unable to prepare the book import.")
 
         try {
-            val file = File(staging, "${pdfTitle(fileName)}.pdf")
+            val file = File(staging, "${bookTitle(fileName, format)}.${format.name.lowercase()}")
             val digest = MessageDigest.getInstance("SHA-256")
             val coroutine = currentCoroutineContext()
             DigestInputStream(openInput(), digest).use { input ->
@@ -116,9 +118,11 @@ internal class BookLibraryLocalDataSource(
 
             val hash = digest.digest().toHexString()
             if (dao.containsHash(hash)) return@withLock AppResult.Failure(LibraryError.DUPLICATE)
-            val metadata = if (file.length() > 0) preparePdf(file) else null
+            val metadata = if (file.length() > 0) prepareBook(file) else null
             if (metadata == null) {
-                return@withLock AppResult.Failure(LibraryError.INVALID_PDF)
+                return@withLock AppResult.Failure(
+                    if (format == FileType.EPUB) LibraryError.INVALID_EPUB else LibraryError.INVALID_PDF
+                )
             }
 
             val book = file.toBook(id, hash).copy(
@@ -144,7 +148,7 @@ internal class BookLibraryLocalDataSource(
         }
     }
 
-    suspend fun deletePdf(bookId: String) = mutex.withLock {
+    suspend fun deleteBook(bookId: String) = mutex.withLock {
         if (!isBookId(bookId)) throw IOException("Invalid book ID.")
         indexExistingBooks()
         val folder = File(directory, bookId)
@@ -161,10 +165,10 @@ internal class BookLibraryLocalDataSource(
         }
     }
 
-    private fun pdfTitle(fileName: String): String {
+    private fun bookTitle(fileName: String, format: FileType): String {
         val name = fileName.substringAfterLast('/').substringAfterLast('\\')
-        val title = if (name.endsWith(".pdf", ignoreCase = true)) name.dropLast(4) else name
-        return title.filterNot(Char::isISOControl).trim(' ', '.').take(80).ifBlank { "PDF" }
+        val title = if (name.endsWith(".$format", true)) name.substringBeforeLast('.') else name
+        return title.filterNot(Char::isISOControl).trim(' ', '.').take(80).ifBlank { format.name }
     }
 
     private companion object {

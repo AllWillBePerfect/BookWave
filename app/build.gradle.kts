@@ -36,6 +36,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -87,7 +88,14 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     ksp(libs.hilt.compiler)
 
+    coreLibraryDesugaring(libs.desugar.jdk)
+    implementation(libs.readium.shared)
+    implementation(libs.readium.streamer)
+    implementation(libs.readium.navigator)
     implementation(libs.pdfbox.android)
+    implementation(libs.media3.session)
+    implementation("com.k2fsa:sherpa-onnx:1.12.29@aar")
+    implementation("org.apache.commons:commons-compress:1.27.1")
     implementation(libs.coil.compose)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
