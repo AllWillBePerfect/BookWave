@@ -2,85 +2,90 @@
 
 package com.awbp.bookwave.screens.pdfreader
 
-import android.os.Build
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.pdf.PdfDocument
-import androidx.pdf.SandboxedPdfLoader
 import androidx.pdf.view.PdfView
-import com.awbp.bookwave.screens.reader.ReaderUiState
+import com.awbp.bookwave.core.model.ReadingMode
+import com.awbp.bookwave.screens.reader.ReaderUiAction
 import com.awbp.bookwave.screens.reader.ReaderViewModel
-import kotlinx.coroutines.CancellationException
 
 @Composable
 fun PdfReaderRoute(
-    darkTheme: Boolean,
+    settingsViewModel: ReaderSettingsViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
     viewModel: ReaderViewModel = hiltViewModel(),
+    bookmarksViewModel: BookmarksViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val ready = state as? ReaderUiState.Ready
-    val context = LocalContext.current.applicationContext
-    var document by remember(ready?.uri) { mutableStateOf<PdfDocument?>(null) }
-    var failed by remember(ready?.uri) { mutableStateOf(false) }
-    val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-    LaunchedEffect(ready) {
-        if (ready == null || !supported) return@LaunchedEffect
-        try {
-            val pdf = SandboxedPdfLoader(context).openDocument(ready.uri)
-            if (pdf.pageCount > 0) {
-                document = pdf
-                viewModel.onOpened()
-            } else {
-                pdf.close()
-                failed = true
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            failed = true
-        }
-    }
-    DisposableEffect(ready?.uri) {
-        onDispose { document?.close() }
-    }
-
-    val pdf = document
-    var viewer by remember(ready?.uri) { mutableStateOf<PdfView?>(null) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val bookmarks by bookmarksViewModel.uiState.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val preferences = settings.preferences
+    val documentState = rememberPdfDocument(state) { viewModel.onAction(ReaderUiAction.Opened) }
+    val pdf = (documentState as? PdfDocumentState.Open)?.document
+    var viewer by remember(pdf) { mutableStateOf<PdfView?>(null) }
+    var horizontalSeek by remember(pdf) { mutableStateOf<((Int) -> Unit)?>(null) }
     var page by rememberSaveable { mutableStateOf<Int?>(null) }
-    val screenState = when {
-        !supported -> PdfScreenState.Unsupported
-        failed || state == ReaderUiState.Unavailable -> PdfScreenState.Unavailable
-        ready == null || pdf == null -> PdfScreenState.Loading
-        else -> PdfScreenState.Ready(
-            title = ready.uri.lastPathSegment?.removeSuffix(".pdf") ?: "Чтение",
-            page = (page ?: ready.pageIndex).coerceIn(0, pdf.pageCount - 1),
-            pageCount = pdf.pageCount,
-        )
+    val screenState = when (documentState) {
+        PdfDocumentState.Unsupported -> PdfScreenState.Unsupported
+        PdfDocumentState.Unavailable -> PdfScreenState.Unavailable
+        PdfDocumentState.Loading -> PdfScreenState.Loading
+        is PdfDocumentState.Open -> {
+            val source = documentState.source
+            val count = documentState.document.pageCount
+            if (preferences == null) PdfScreenState.Loading else PdfScreenState.Ready(
+                title = source.uri.lastPathSegment?.removeSuffix(".pdf") ?: "Чтение",
+                page = (page ?: source.pageIndex).coerceIn(0, count - 1),
+                pageCount = count,
+            )
+        }
     }
 
     PdfReaderScreen(
         state = screenState,
-        darkTheme = darkTheme,
+        bookmarks = bookmarks,
+        onBookmarkAction = bookmarksViewModel::onAction,
+        readerSettings = settings,
+        onSettingsAction = settingsViewModel::onAction,
         onBackClick = onBackClick,
-        onSeek = { viewer?.scrollToPage(it) },
-    ) { modifier, night, onTap ->
+        onSeek = { target ->
+            if (preferences?.readingMode == ReadingMode.HORIZONTAL) horizontalSeek?.invoke(target)
+            else viewer?.scrollToPage(target)
+        },
+    ) { modifier, theme, onTap ->
         if (pdf != null && screenState is PdfScreenState.Ready) {
-            PdfPages(
-                document = pdf,
-                initialPage = screenState.page,
-                night = night,
-                onTap = onTap,
-                onPage = {
-                    page = it
-                    viewModel.onPageChanged(it)
-                },
-                onView = { viewer = it },
-                modifier = modifier,
-            )
+            val options = requireNotNull(preferences)
+            val report: (Int) -> Unit = {
+                page = it
+                viewModel.onAction(ReaderUiAction.PageChanged(it))
+            }
+            key(options.readingMode) {
+                if (options.readingMode == ReadingMode.HORIZONTAL) {
+                    HorizontalPdfPages(
+                        document = pdf,
+                        initialPage = screenState.page,
+                        spacingDp = options.pageSpacingDp,
+                        theme = theme,
+                        onTap = onTap,
+                        onPage = report,
+                        onSeekReady = { horizontalSeek = it },
+                        modifier = modifier,
+                    )
+                } else {
+                    PdfPages(
+                        document = pdf,
+                        initialPage = screenState.page,
+                        spread = options.readingMode == ReadingMode.SPREAD,
+                        spacingDp = options.pageSpacingDp,
+                        theme = theme,
+                        onTap = onTap,
+                        onPage = report,
+                        onView = { viewer = it },
+                        modifier = modifier,
+                    )
+                }
+            }
         }
     }
 }

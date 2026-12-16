@@ -8,12 +8,15 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.pdf.PdfDocument
 import androidx.pdf.view.PdfView
+import com.awbp.bookwave.core.model.PageTheme
 
 private val nightFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
     -0.84f, 0f, 0f, 0f, 238f,
@@ -22,11 +25,36 @@ private val nightFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
     0f, 0f, 0f, 1f, 0f,
 )))
 
+private val oledFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    -1f, 0f, 0f, 0f, 255f,
+    0f, -1f, 0f, 0f, 255f,
+    0f, 0f, -1f, 0f, 255f,
+    0f, 0f, 0f, 1f, 0f,
+)))
+
+private val sepiaFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    0.79f, 0f, 0f, 0f, 45f,
+    0f, 0.76f, 0f, 0f, 35f,
+    0f, 0f, 0.66f, 0f, 24f,
+    0f, 0f, 0f, 1f, 0f,
+)))
+
+internal fun Modifier.pageColors(theme: PageTheme) = graphicsLayer {
+    colorFilter = when (theme) {
+        PageTheme.DARK -> nightFilter
+        PageTheme.OLED -> oledFilter
+        PageTheme.SEPIA -> sepiaFilter
+        PageTheme.LIGHT, PageTheme.SYSTEM -> null
+    }
+}
+
 @Composable
 internal fun PdfPages(
     document: PdfDocument,
     initialPage: Int,
-    night: Boolean,
+    spread: Boolean,
+    spacingDp: Int,
+    theme: PageTheme,
     onTap: () -> Unit,
     onPage: (Int) -> Unit,
     onView: (PdfView?) -> Unit,
@@ -34,10 +62,19 @@ internal fun PdfPages(
 ) {
     val tap by rememberUpdatedState(onTap)
     val report by rememberUpdatedState(onPage)
+    val spacingPx = with(LocalDensity.current) { spacingDp.dp.roundToPx() }
     AndroidView(
-        modifier = modifier.graphicsLayer { colorFilter = if (night) nightFilter else null },
+        modifier = modifier.pageColors(theme),
+        update = {
+            it.horizontalPageSpacing = spacingPx
+            it.verticalPageSpacing = spacingPx
+        },
         factory = { context ->
-            val viewer = PdfView(context)
+            val viewer = PdfView(context).apply {
+                pagesPerRow = if (spread) 2 else 1
+                horizontalPageSpacing = spacingPx
+                verticalPageSpacing = spacingPx
+            }
             val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDown(e: MotionEvent) = true
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {

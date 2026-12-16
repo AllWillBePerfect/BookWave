@@ -21,4 +21,28 @@ message UserSettings {
   bool is_oled_mode = 2;
   optional bool is_dynamic_color = 3;
   ShelfLayout shelf_layout = 4;
+  ReaderPreferences reader = 5;
+}
+
+message ReaderPreferences {
+  enum PageTheme {
+    SYSTEM = 0;
+    LIGHT = 1;
+    DARK = 2;
+    SEPIA = 3;
+    OLED = 4;
+  }
+
+  enum ReadingMode {
+    VERTICAL = 0;
+    HORIZONTAL = 1;
+    SPREAD = 2;
+  }
+
+  PageTheme theme = 1;
+  optional float brightness = 2;
+  bool keep_screen_on = 3;
+  bool start_fullscreen = 4;
+  ReadingMode reading_mode = 5;
+  optional int32 page_spacing_dp = 6;
 }

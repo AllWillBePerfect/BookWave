@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.awbp.bookwave.Route
-import com.awbp.bookwave.core.library.BookDetails
 import com.awbp.bookwave.core.library.BookLibraryRepository
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.BookDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,14 +24,19 @@ data class BookDetailsUiState(
     val favoriteFailed: Boolean = false,
 )
 
+sealed interface BookDetailsUiAction {
+    data object ToggleFavorite : BookDetailsUiAction
+    data object Delete : BookDetailsUiAction
+}
+
 @HiltViewModel
 class BookDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: BookLibraryRepository,
 ) : ViewModel() {
     private val bookId = savedStateHandle.toRoute<Route.BookDetails>().bookId
-    private val _state = MutableStateFlow(BookDetailsUiState())
-    val state = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(BookDetailsUiState())
+    val uiState = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -40,7 +45,7 @@ class BookDetailsViewModel @Inject constructor(
                     is AppResult.Success -> result.value
                     is AppResult.Failure -> null
                 }
-                _state.update {
+                _uiState.update {
                     if (it.deleting || it.deleted) it else it.copy(details = details, loading = false)
                 }
             }
@@ -49,20 +54,26 @@ class BookDetailsViewModel @Inject constructor(
 
     suspend fun loadCover(id: String) = repository.getCover(id)
 
-    fun toggleFavorite() {
-        if (_state.value.deleting) return
-        viewModelScope.launch {
-            val result = repository.toggleFavorite(bookId)
-            _state.update { it.copy(favoriteFailed = result is AppResult.Failure) }
+    fun onAction(action: BookDetailsUiAction) {
+        if (_uiState.value.deleting || _uiState.value.deleted) return
+        when (action) {
+            BookDetailsUiAction.ToggleFavorite -> toggleFavorite()
+            BookDetailsUiAction.Delete -> delete()
         }
     }
 
-    fun delete() {
-        if (_state.value.deleting) return
-        _state.update { it.copy(deleting = true, deleteFailed = false) }
+    private fun toggleFavorite() {
+        viewModelScope.launch {
+            val result = repository.toggleFavorite(bookId)
+            _uiState.update { it.copy(favoriteFailed = result is AppResult.Failure) }
+        }
+    }
+
+    private fun delete() {
+        _uiState.update { it.copy(deleting = true, deleteFailed = false) }
         viewModelScope.launch {
             val result = repository.deletePdf(bookId)
-            _state.update {
+            _uiState.update {
                 it.copy(
                     deleting = false,
                     deleted = result is AppResult.Success,

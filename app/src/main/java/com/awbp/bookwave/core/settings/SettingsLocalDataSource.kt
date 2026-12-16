@@ -12,6 +12,12 @@ class SettingsLocalDataSource @Inject constructor(
 ) {
     val settings: Flow<UserSettings> = dataStore.data
 
+    suspend fun updateReader(transform: (ReaderPreferences) -> ReaderPreferences) {
+        dataStore.updateData { settings ->
+            settings.toBuilder().setReader(transform(settings.reader)).build()
+        }
+    }
+
     suspend fun setThemeMode(mode: UserSettings.ThemeMode) {
         dataStore.updateData { settings ->
             settings.toBuilder().setThemeMode(mode).build()

@@ -3,6 +3,8 @@ package com.awbp.bookwave.core.library
 import com.awbp.bookwave.core.database.BookDao
 import com.awbp.bookwave.core.database.BookEntity
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.Book
+import com.awbp.bookwave.core.model.PdfMetadata
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

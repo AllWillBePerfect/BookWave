@@ -20,19 +20,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.awbp.bookwave.core.ui.widget.BookWaveBottomSheet
-import com.awbp.bookwave.ui.theme.PreviewTheme
+import com.awbp.bookwave.core.designsystem.component.BookWaveBottomSheet
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 
 @Composable
 fun SampleRoute(
     viewModel: SampleViewModel = hiltViewModel(),
 ) {
-    val value by viewModel.value.collectAsStateWithLifecycle()
+    val value by viewModel.uiState.collectAsStateWithLifecycle()
 
     SampleScreen(
         value = value,
-        inc = viewModel::inc,
-        dec = viewModel::dec
+        inc = { viewModel.onAction(SampleUiAction.Increment) },
+        dec = { viewModel.onAction(SampleUiAction.Decrement) }
     )
 }
 

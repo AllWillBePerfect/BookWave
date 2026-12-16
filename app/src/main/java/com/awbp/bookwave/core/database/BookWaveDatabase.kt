@@ -14,15 +14,17 @@ import java.io.File
 import javax.inject.Singleton
 
 @Database(
-    entities = [BookEntity::class],
-    version = 4,
+    entities = [BookEntity::class, BookmarkEntity::class],
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class BookWaveDatabase : RoomDatabase() {
+    abstract fun bookmarkDao(): BookmarkDao
     abstract fun bookDao(): BookDao
 }
 
@@ -35,6 +37,9 @@ object DatabaseModule {
         val path = File(context.noBackupFilesDir, "library.db").absolutePath
         return Room.databaseBuilder(context, BookWaveDatabase::class.java, path).build()
     }
+
+    @Provides
+    fun bookmarkDao(database: BookWaveDatabase): BookmarkDao = database.bookmarkDao()
 
     @Provides
     fun bookDao(database: BookWaveDatabase): BookDao = database.bookDao()

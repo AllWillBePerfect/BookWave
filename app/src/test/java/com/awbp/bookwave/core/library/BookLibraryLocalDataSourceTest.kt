@@ -2,7 +2,9 @@ package com.awbp.bookwave.core.library
 
 import com.awbp.bookwave.core.database.BookDao
 import com.awbp.bookwave.core.database.BookEntity
+import com.awbp.bookwave.core.database.BookRow
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.PdfMetadata
 import java.util.UUID
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -75,7 +77,7 @@ class BookLibraryLocalDataSourceTest {
 
     private class FakeBookDao : BookDao {
         val rows = mutableMapOf<String, BookEntity>()
-        override fun observeBooks() = flowOf(rows.values.map { LocalBook(it.id, it.title) })
+        override fun observeBooks() = flowOf(rows.values.map { BookRow(it.id, it.title, it.author, it.pageCount, it.lastPageIndex, it.lastOpenedAt, it.isFavorite) })
         override fun observeBook(id: String) = flowOf(rows[id])
         override suspend fun toggleFavorite(id: String) {
             rows[id]?.let { rows[id] = it.copy(isFavorite = !it.isFavorite) }

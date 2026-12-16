@@ -20,16 +20,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
-import com.awbp.bookwave.core.library.BookDetails
-import com.awbp.bookwave.core.library.LocalBook
-import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
-import com.awbp.bookwave.screens.shelf.widget.BookCover
-import com.awbp.bookwave.screens.shelf.widget.BookProgress
-import com.awbp.bookwave.screens.shelf.widget.FavoriteButton
-import com.awbp.bookwave.screens.shelf.widget.FileTypeBadge
-import com.awbp.bookwave.screens.shelf.widget.models.FileType
-import com.awbp.bookwave.screens.shelf.widget.rememberBookCover
-import com.awbp.bookwave.ui.theme.PreviewTheme
+import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
+import com.awbp.bookwave.core.model.Book
+import com.awbp.bookwave.core.model.BookDetails
+import com.awbp.bookwave.core.ui.book.BookCover
+import com.awbp.bookwave.core.ui.book.BookProgress
+import com.awbp.bookwave.core.ui.book.FavoriteButton
+import com.awbp.bookwave.core.ui.book.FileTypeBadge
+import com.awbp.bookwave.core.ui.book.rememberBookCover
 import java.text.DateFormat
 import java.util.Date
 
@@ -40,7 +39,7 @@ fun BookDetailsRoute(
     onTryReader: (String) -> Unit,
     viewModel: BookDetailsViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBackClick()
     }
@@ -50,8 +49,8 @@ fun BookDetailsRoute(
         onBackClick = onBackClick,
         onRead = onRead,
         onTryReader = onTryReader,
-        onFavorite = viewModel::toggleFavorite,
-        onDelete = viewModel::delete,
+        onFavorite = { viewModel.onAction(BookDetailsUiAction.ToggleFavorite) },
+        onDelete = { viewModel.onAction(BookDetailsUiAction.Delete) },
     )
 }
 
@@ -85,7 +84,7 @@ private fun BookDetailsScreen(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BookCover(book.title, cover, FileType.PDF, Modifier.size(154.dp, 220.dp))
+            BookCover(book.title, cover, book.fileType, Modifier.size(154.dp, 220.dp))
             Text(
                 book.title, modifier = Modifier.padding(top = 20.dp),
                 style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
@@ -177,7 +176,7 @@ private fun BookInfo(details: BookDetails) {
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FileTypeBadge(FileType.PDF)
+            FileTypeBadge(details.book.fileType)
             details.book.pageCount?.let { InfoRow(R.string.details_pages, it.toString()) }
             InfoRow(R.string.details_size, Formatter.formatShortFileSize(LocalContext.current, details.fileSize))
             InfoRow(R.string.details_added, date.format(Date(details.addedAt)))
@@ -203,7 +202,7 @@ private fun Preview() = PreviewTheme {
     BookDetailsScreen(
         state = BookDetailsUiState(
             details = BookDetails(
-                book = LocalBook("preview", "Дюна", "Фрэнк Герберт", 349, 156, 1750000000000L, true),
+                book = Book("preview", "Дюна", "Фрэнк Герберт", 349, 156, 1750000000000L, true),
                 description = "История Пола Атрейдеса на планете Арракис.",
                 fileSize = 5242880,
                 addedAt = 1749000000000L,

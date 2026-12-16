@@ -15,8 +15,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.fragment.compose.AndroidFragment
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
-import com.awbp.bookwave.ui.theme.PreviewTheme
+import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 
 // Maps white paper to charcoal and black ink to off-white, preserving alpha.
 private val nightPageFilter = ColorFilter.colorMatrix(
@@ -34,8 +34,14 @@ fun ReaderRoute(
     onBackClick: () -> Unit,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    ReaderScreen(state, darkTheme, onBackClick, viewModel::onPageChanged, viewModel::onOpened)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReaderScreen(
+        state = state,
+        darkTheme = darkTheme,
+        onBackClick = onBackClick,
+        onPageChanged = { viewModel.onAction(ReaderUiAction.PageChanged(it)) },
+        onOpened = { viewModel.onAction(ReaderUiAction.Opened) },
+    )
 }
 
 @Composable

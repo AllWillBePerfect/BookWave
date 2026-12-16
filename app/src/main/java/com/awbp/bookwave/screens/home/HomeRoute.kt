@@ -12,24 +12,29 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
-import com.awbp.bookwave.core.ui.widget.model.AppBarAction
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.model.AppBarAction
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.screens.shelf.ShelfContent
 import com.awbp.bookwave.screens.shelf.ShelfUiState
-import com.awbp.bookwave.ui.theme.PreviewTheme
 
-private enum class HomeTab(val label: String, val icon: ImageVector) {
-    Books("Книги", Icons.AutoMirrored.Filled.List),
-    Audiobooks("Аудиокниги", Icons.Filled.PlayArrow),
-}
+private val HomeTab.label: String
+    get() = when (this) {
+        HomeTab.Books -> "Книги"
+        HomeTab.Audiobooks -> "Аудиокниги"
+    }
+
+private val HomeTab.icon: ImageVector
+    get() = when (this) {
+        HomeTab.Books -> Icons.AutoMirrored.Filled.List
+        HomeTab.Audiobooks -> Icons.Filled.PlayArrow
+    }
 
 @Composable
 fun HomeRoute(
@@ -37,11 +42,11 @@ fun HomeRoute(
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Books) }
+    val selectedTab by viewModel.uiState.collectAsStateWithLifecycle()
 
     HomeScreen(
         selectedTab = selectedTab,
-        onTabSelected = { selectedTab = it },
+        onTabSelected = { viewModel.onAction(HomeUiAction.SelectTab(it)) },
         onSettingsClick = onSettingsClick,
         booksContent = booksContent,
     )

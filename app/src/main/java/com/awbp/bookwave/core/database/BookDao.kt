@@ -3,13 +3,12 @@ package com.awbp.bookwave.core.database
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import com.awbp.bookwave.core.library.LocalBook
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BookDao {
     @Query("SELECT id, title, author, pageCount, lastPageIndex, lastOpenedAt, isFavorite FROM books ORDER BY addedAt DESC, id")
-    fun observeBooks(): Flow<List<LocalBook>>
+    fun observeBooks(): Flow<List<BookRow>>
 
     @Query("SELECT * FROM books WHERE id = :id")
     fun observeBook(id: String): Flow<BookEntity?>

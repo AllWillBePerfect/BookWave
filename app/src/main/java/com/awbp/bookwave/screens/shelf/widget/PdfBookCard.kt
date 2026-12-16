@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.awbp.bookwave.R
-import com.awbp.bookwave.ui.theme.PreviewTheme
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 
 @Composable
 internal fun PdfBookCard(

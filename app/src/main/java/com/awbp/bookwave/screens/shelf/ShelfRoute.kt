@@ -3,8 +3,8 @@ package com.awbp.bookwave.screens.shelf
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,34 +18,31 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.awbp.bookwave.screens.shelf.widget.rememberBookCover
-import java.io.File
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
+import com.awbp.bookwave.core.designsystem.component.BookWaveIcon
+import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.model.ImageSourceType
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.core.library.LibraryError
-import com.awbp.bookwave.core.settings.ShelfLayout
-import com.awbp.bookwave.core.ui.models.ImageSourceType
-import com.awbp.bookwave.core.ui.widget.BookWaveIcon
-import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
-import com.awbp.bookwave.screens.shelf.widget.BookListItem
-import com.awbp.bookwave.screens.shelf.widget.BookCardItem
-import com.awbp.bookwave.ui.theme.PreviewTheme
+import com.awbp.bookwave.core.model.ShelfLayout
+import com.awbp.bookwave.core.ui.book.BookCardItem
+import com.awbp.bookwave.core.ui.book.BookListItem
+import com.awbp.bookwave.core.ui.book.rememberBookCover
+import java.io.File
 
 @Composable
 fun ShelfScreenRoute(
     onBookClick: (String) -> Unit,
     onContinueReading: (String) -> Unit,
-    layout: ShelfLayout,
-    onToggleLayout: () -> Unit,
-    layoutWriteFailed: Boolean,
     viewModel: ShelfViewModel = hiltViewModel(),
     onBackClick: (() -> Unit)? = null,
 ) {
@@ -53,9 +50,6 @@ fun ShelfScreenRoute(
         ShelfContentRoute(
             onBookClick = onBookClick,
             onContinueReading = onContinueReading,
-            layout = layout,
-            onToggleLayout = onToggleLayout,
-            layoutWriteFailed = layoutWriteFailed,
             viewModel = viewModel,
         )
     }
@@ -65,25 +59,20 @@ fun ShelfScreenRoute(
 fun ShelfContentRoute(
     onBookClick: (String) -> Unit,
     onContinueReading: (String) -> Unit,
-    layout: ShelfLayout,
-    onToggleLayout: () -> Unit,
-    layoutWriteFailed: Boolean,
     viewModel: ShelfViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val openPdf = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let(viewModel::importPdf)
+        uri?.let { viewModel.onAction(ShelfUiAction.ImportPdf(it)) }
     }
 
     ShelfContent(
         state = state,
-        layout = layout,
-        layoutWriteFailed = layoutWriteFailed,
-        onToggleLayout = onToggleLayout,
+        onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
         onImportClick = { openPdf.launch("application/pdf") },
         onBookClick = onBookClick,
         onContinueReading = onContinueReading,
-        onFavoriteClick = viewModel::toggleFavorite,
+        onFavoriteClick = { viewModel.onAction(ShelfUiAction.ToggleFavorite(it)) },
         loadCover = viewModel::loadCover,
     )
 }
@@ -104,8 +93,6 @@ private fun ShelfScreen(
 @Composable
 internal fun ShelfContent(
     state: ShelfUiState,
-    layout: ShelfLayout = ShelfLayout.GRID,
-    layoutWriteFailed: Boolean = false,
     onToggleLayout: () -> Unit = {},
     onBookClick: (String) -> Unit = {},
     onContinueReading: (String) -> Unit = {},
@@ -113,7 +100,7 @@ internal fun ShelfContent(
     onFavoriteClick: (String) -> Unit = {},
     loadCover: suspend (String) -> File? = { null },
 ) {
-    val listMode = layout == ShelfLayout.LIST
+    val listMode = state.layout == ShelfLayout.LIST
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (listMode) 1 else 2),
         modifier = Modifier.fillMaxWidth(),
@@ -132,6 +119,7 @@ internal fun ShelfContent(
             item(key = "continue-${book.id}", span = { GridItemSpan(maxLineSpan) }) {
                 BookListItem(
                     title = book.title,
+                    fileType = book.fileType,
                     author = book.author,
                     cover = rememberBookCover(book.id, loadCover),
                     lastPageIndex = book.lastPageIndex,
@@ -168,7 +156,7 @@ internal fun ShelfContent(
             }
         }
 
-        if (layoutWriteFailed) {
+        if (state.layoutWriteFailed) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(stringResource(R.string.shelf_layout_error), color = MaterialTheme.colorScheme.error)
             }
@@ -215,6 +203,7 @@ internal fun ShelfContent(
             if (listMode) {
                 BookListItem(
                     title = book.title,
+                    fileType = book.fileType,
                     author = book.author,
                     cover = cover,
                     lastPageIndex = book.lastPageIndex,
@@ -226,6 +215,7 @@ internal fun ShelfContent(
             } else {
                 BookCardItem(
                     title = book.title,
+                    fileType = book.fileType,
                     author = book.author,
                     cover = cover,
                     lastPageIndex = book.lastPageIndex,

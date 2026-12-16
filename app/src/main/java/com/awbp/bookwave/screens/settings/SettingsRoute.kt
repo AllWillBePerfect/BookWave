@@ -1,7 +1,5 @@
 package com.awbp.bookwave.screens.settings
 
-import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,22 +9,16 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -35,15 +27,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.BuildConfig
 import com.awbp.bookwave.R
-import com.awbp.bookwave.core.settings.ThemeMode
-import com.awbp.bookwave.core.ui.models.ImageSourceType
-import com.awbp.bookwave.core.ui.widget.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
+import com.awbp.bookwave.core.designsystem.model.ImageSourceType
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
+import com.awbp.bookwave.core.model.ThemeMode
 import com.awbp.bookwave.screens.settings.items.SettingsOptionItem
 import com.awbp.bookwave.screens.settings.items.SettingsPressItem
 import com.awbp.bookwave.screens.settings.items.SettingsSectionItem
 import com.awbp.bookwave.screens.settings.items.models.SettingsItemBehaviour
 import com.awbp.bookwave.screens.settings.items.settingsSection
-import com.awbp.bookwave.ui.theme.PreviewTheme
 
 private val themeOptions = listOf(
     ThemeMode.SYSTEM to R.string.settings_theme_system,
@@ -56,16 +48,11 @@ fun SettingsRoute(
     onBackClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    isSystemInDarkTheme()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val themeWriteFailed by viewModel.themeWriteFailed.collectAsStateWithLifecycle()
-
-
 
     SettingsScreen(
         uiState = uiState,
-        onAction = viewModel::handle,
-        themeWriteFailed = themeWriteFailed,
+        onAction = viewModel::onAction,
         onBackClick = onBackClick,
     )
 }
@@ -74,12 +61,8 @@ fun SettingsRoute(
 private fun SettingsScreen(
     uiState: SettingsUiState,
     onAction: (SettingsUiAction) -> Unit,
-    themeWriteFailed: Boolean,
     onBackClick: () -> Unit,
 ) {
-
-    var isEnable by remember { mutableStateOf(true) }
-    val context = LocalContext.current
 
     BookWaveScaffoldWrapper(
         title = stringResource(R.string.settings_title),
@@ -87,8 +70,8 @@ private fun SettingsScreen(
         isLoading = uiState is SettingsUiState.Loading
     ) {
         if (uiState is SettingsUiState.Success) {
-            LazyColumn(
-            ) {
+            val darkTheme = uiState.userSettings.themeMode.isDark(isSystemInDarkTheme())
+            LazyColumn {
                 item {
                     SettingsSectionItem(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -129,7 +112,7 @@ private fun SettingsScreen(
                 }
 
                 item {
-                    if (themeWriteFailed) {
+                    if (uiState.themeWriteFailed) {
                         Text(
                             text = stringResource(R.string.settings_theme_save_error),
                             color = MaterialTheme.colorScheme.error,
@@ -138,19 +121,13 @@ private fun SettingsScreen(
                     }
                 }
 
-                item {
-                    Spacer(modifier = Modifier.then(
-                        if (context.isAppInDarkTheme(uiState.userSettings.themeMode))
-                            Modifier.padding(vertical = 4.dp)
-                        else
-                            Modifier.padding(0.dp))
-                    )
-
+                if (darkTheme) {
+                    item { Spacer(modifier = Modifier.padding(vertical = 4.dp)) }
                 }
                 settingsSection {
                     item {
                         AnimatedVisibility(
-                            visible = context.isAppInDarkTheme(uiState.userSettings.themeMode),
+                            visible = darkTheme,
                             enter = fadeIn(
                                 animationSpec = tween(durationMillis = 300)
                             ) + slideInVertically(
@@ -183,11 +160,9 @@ private fun SettingsScreen(
                             )
                         }
 
-
                     }
 
                 }
-
 
                 item {
                     Spacer(modifier = Modifier.padding(vertical = 4.dp))
@@ -208,8 +183,8 @@ private fun SettingsScreen(
             }
 
         }
-        }
     }
+}
 
 @PreviewLightDark
 @Composable
@@ -220,18 +195,6 @@ private fun Preview() = PreviewTheme {
     SettingsScreen(
         uiState = uiState,
         onAction = {},
-        themeWriteFailed = false,
         onBackClick = {},
     )
-}
-
-fun Context.isAppInDarkTheme(themeMode: ThemeMode): Boolean {
-    return when (themeMode) {
-        ThemeMode.SYSTEM -> {
-            val flags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            flags == Configuration.UI_MODE_NIGHT_YES
-        }
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
 }

@@ -22,10 +22,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import com.awbp.bookwave.core.ui.models.ImageSourceType
-import com.awbp.bookwave.core.ui.widget.BookWaveIcon
+import com.awbp.bookwave.core.designsystem.component.BookWaveIcon
+import com.awbp.bookwave.core.designsystem.model.ImageSourceType
+import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.screens.settings.items.models.SettingsItemBehaviour
-import com.awbp.bookwave.ui.theme.PreviewTheme
 
 @Composable
 fun SettingsPressItem(

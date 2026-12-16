@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -15,6 +17,27 @@ private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.activity()
     else -> null
+}
+
+@Composable
+internal fun ReaderDisplay(brightness: Float?, keepScreenOn: Boolean) {
+    val view = LocalView.current
+    val window = LocalContext.current.activity()?.window ?: return
+    val originalBrightness = remember(window) { window.attributes.screenBrightness }
+    val originalKeepOn = remember(view) { view.keepScreenOn }
+    SideEffect {
+        val target = brightness ?: originalBrightness
+        if (window.attributes.screenBrightness != target) {
+            window.attributes = window.attributes.apply { screenBrightness = target }
+        }
+        view.keepScreenOn = originalKeepOn || keepScreenOn
+    }
+    DisposableEffect(window, view) {
+        onDispose {
+            window.attributes = window.attributes.apply { screenBrightness = originalBrightness }
+            view.keepScreenOn = originalKeepOn
+        }
+    }
 }
 
 @Composable

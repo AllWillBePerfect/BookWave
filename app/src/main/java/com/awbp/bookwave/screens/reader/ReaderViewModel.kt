@@ -10,9 +10,9 @@ import com.awbp.bookwave.core.library.BookLibraryRepository
 import com.awbp.bookwave.core.model.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,6 +24,11 @@ sealed interface ReaderUiState {
     data class Ready(val uri: Uri, val pageIndex: Int) : ReaderUiState
 }
 
+sealed interface ReaderUiAction {
+    data object Opened : ReaderUiAction
+    data class PageChanged(val pageIndex: Int) : ReaderUiAction
+}
+
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -32,14 +37,17 @@ class ReaderViewModel @Inject constructor(
     private val bookId = savedStateHandle.toRoute<Route.Reader>().bookId
     private val writes = Mutex()
     private var currentPage = 0
-    private val _state = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
-    val state = _state.asStateFlow()
+    private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
+    val uiState = _uiState.asStateFlow()
 
-    fun onOpened() {
-        viewModelScope.launch { repository.markOpened(bookId) }
+    fun onAction(action: ReaderUiAction) {
+        when (action) {
+            ReaderUiAction.Opened -> viewModelScope.launch { repository.markOpened(bookId) }
+            is ReaderUiAction.PageChanged -> savePage(action.pageIndex)
+        }
     }
 
-    fun onPageChanged(pageIndex: Int) {
+    private fun savePage(pageIndex: Int) {
         if (pageIndex == currentPage) return
         currentPage = pageIndex
         viewModelScope.launch {
@@ -53,7 +61,7 @@ class ReaderViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            _state.value = when (val result = repository.getPdfUri(bookId)) {
+            _uiState.value = when (val result = repository.getPdfUri(bookId)) {
                 is AppResult.Success -> {
                     val progress = repository.lastPageIndex(bookId)
                     currentPage = (progress as? AppResult.Success)?.value ?: 0
