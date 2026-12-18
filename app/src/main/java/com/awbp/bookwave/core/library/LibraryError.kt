@@ -6,4 +6,6 @@ enum class LibraryError {
     INVALID_PDF,
     INVALID_EPUB,
     DUPLICATE,
+    INVALID_COLLECTION_NAME,
+    NOT_FOUND,
 }

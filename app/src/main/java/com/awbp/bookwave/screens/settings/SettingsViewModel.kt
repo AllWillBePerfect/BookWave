@@ -27,6 +27,7 @@ sealed interface SettingsUiAction {
         val themeMode: ThemeMode
     ) : SettingsUiAction
 
+    data class SetDocumentCovers(val enabled: Boolean) : SettingsUiAction
     data object SwitchIsOledMode : SettingsUiAction
     data object SwitchIsDynamicColor : SettingsUiAction
 }
@@ -45,6 +46,7 @@ class SettingsViewModel @Inject constructor(
     fun onAction(action: SettingsUiAction) {
         viewModelScope.launch {
             val result = when (action) {
+                is SettingsUiAction.SetDocumentCovers -> repository.setUseDocumentCovers(action.enabled)
                 is SettingsUiAction.SetThemeMode -> repository.setThemeMode(action.themeMode)
                 SettingsUiAction.SwitchIsOledMode -> repository.toggleOledMode()
                 SettingsUiAction.SwitchIsDynamicColor -> repository.toggleDynamicColor()

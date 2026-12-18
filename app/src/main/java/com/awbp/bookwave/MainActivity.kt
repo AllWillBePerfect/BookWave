@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.core.designsystem.theme.BookWaveTheme
+import com.awbp.bookwave.core.ui.book.LocalUseDocumentCovers
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -64,6 +66,8 @@ private fun MainActivity.AppWrapper(
         dynamicColor = userSettings.isDynamicColor,
         isOledMode = userSettings.isOledMode,
     ) {
-        BookWaveNavHost(darkTheme = darkTheme)
+        CompositionLocalProvider(LocalUseDocumentCovers provides userSettings.useDocumentCovers) {
+            BookWaveNavHost(darkTheme = darkTheme)
+        }
     }
 }

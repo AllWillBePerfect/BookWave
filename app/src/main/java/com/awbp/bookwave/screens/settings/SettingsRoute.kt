@@ -37,6 +37,11 @@ import com.awbp.bookwave.screens.settings.items.SettingsSectionItem
 import com.awbp.bookwave.screens.settings.items.models.SettingsItemBehaviour
 import com.awbp.bookwave.screens.settings.items.settingsSection
 
+private val coverOptions = listOf(
+    false to R.string.settings_cover_illustrated,
+    true to R.string.settings_cover_document,
+)
+
 private val themeOptions = listOf(
     ThemeMode.SYSTEM to R.string.settings_theme_system,
     ThemeMode.LIGHT to R.string.settings_theme_light,
@@ -166,6 +171,24 @@ private fun SettingsScreen(
 
                 item {
                     Spacer(modifier = Modifier.padding(vertical = 4.dp))
+                }
+                item {
+                    SettingsSectionItem(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        title = stringResource(R.string.settings_covers),
+                    )
+                }
+                settingsSection {
+                    items(coverOptions) { option, shape ->
+                        SettingsOptionItem(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = stringResource(option.second),
+                            selected = uiState.userSettings.useDocumentCovers == option.first,
+                            value = option.first,
+                            cornerShape = shape,
+                            onClick = { onAction(SettingsUiAction.SetDocumentCovers(it)) },
+                        )
+                    }
                 }
                 item {
                     Text(

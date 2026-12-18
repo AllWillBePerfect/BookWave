@@ -54,7 +54,7 @@ fun BookListItem(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BookCover(title, cover, fileType, Modifier.size(50.dp, 72.dp))
+            BookCover(title, cover, fileType, Modifier.size(48.dp, 72.dp), author)
             Column(
                 modifier = Modifier
                     .weight(1f)

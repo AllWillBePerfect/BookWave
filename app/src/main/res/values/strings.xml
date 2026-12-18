@@ -7,7 +7,7 @@
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
-    <string name="settings_theme_save_error">Не удалось сохранить тему. Попробуйте ещё раз.</string>
+    <string name="settings_theme_save_error">Не удалось сохранить настройки. Попробуйте ещё раз.</string>
     <string name="shelf_layout_error">Не удалось сохранить вид полки. Попробуйте ещё раз.</string>
     <string name="shelf_show_grid">Показать карточками</string>
     <string name="shelf_show_list">Показать списком</string>
@@ -81,4 +81,31 @@
     <string name="shelf_retry">Повторить</string>
     <string name="search_books">Поиск книг</string>
     <string name="search_back">Вернуться на полку</string>
+    <string name="collections_title">Коллекции</string>
+    <string name="collection_create">Создать</string>
+    <string name="collection_new">Новая коллекция</string>
+    <string name="collection_name">Название коллекции</string>
+    <string name="collection_choose">Выбрать книги</string>
+    <string name="collection_done">Готово</string>
+    <string name="collection_empty">В коллекции пока нет книг</string>
+    <string name="collection_import_first">Добавьте книги в библиотеку, чтобы собрать коллекцию.</string>
+    <string name="collection_load_failed">Не удалось загрузить коллекции</string>
+    <string name="collection_write_failed">Не удалось сохранить изменения. Попробуйте ещё раз.</string>
+    <plurals name="collection_count">
+        <item quantity="one">%d книга</item>
+        <item quantity="few">%d книги</item>
+        <item quantity="many">%d книг</item>
+        <item quantity="other">%d книг</item>
+    </plurals>
+    <string name="collection_menu">Действия с коллекцией</string>
+    <string name="collection_rename">Переименовать</string>
+    <string name="collection_delete">Удалить коллекцию</string>
+    <string name="collection_delete_question">Удалить коллекцию «%1$s»?</string>
+    <string name="collection_keep_books">Все книги останутся в библиотеке и других коллекциях.</string>
+    <string name="collection_cancel">Отмена</string>
+    <string name="collection_save">Сохранить</string>
+    <string name="collection_confirm_delete">Удалить</string>
+    <string name="settings_covers">Обложки книг</string>
+    <string name="settings_cover_illustrated">Тематические обложки BookWave</string>
+    <string name="settings_cover_document">Первая страница PDF или обложка EPUB</string>
 </resources>

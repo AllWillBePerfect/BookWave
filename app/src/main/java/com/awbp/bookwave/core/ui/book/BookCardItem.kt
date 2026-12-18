@@ -6,7 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,20 +40,19 @@ fun BookCardItem(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1.44f)
-                .background(colors.surfaceContainerHigh)
-                .clipToBounds(),
-            contentAlignment = Alignment.BottomCenter,
+                .aspectRatio(1.03f)
+                .background(
+                    if (cover == null) lerp(colors.surfaceContainerLow, CoverMotif.forTitle(title).palette.paper, 0.14f)
+                    else colors.surfaceContainerLow,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             BookCover(
                 title = title,
+                author = author,
                 cover = cover,
                 fileType = fileType,
-                modifier = Modifier
-                    .fillMaxWidth(0.78f)
-                    .fillMaxHeight(0.78f)
-                    .wrapContentHeight(Alignment.Top, unbounded = true)
-                    .aspectRatio(0.7f),
+                modifier = Modifier.fillMaxHeight(0.84f).aspectRatio(2f / 3f),
             )
         }
         Column(
@@ -93,7 +92,7 @@ fun BookCardItem(
 @Composable
 private fun Preview() = PreviewTheme {
     Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BookCardItem("Дюна", {}, {}, Modifier.weight(1f), fileType = FileType.EPUB)
-        BookCardItem("451° по Фаренгейту", {}, {}, Modifier.weight(1f), author = "Рэй Брэдбери", lastPageIndex = 42, pageCount = 256)
+        BookCardItem("Белые ночи", {}, {}, Modifier.weight(1f), fileType = FileType.EPUB, author = "Фёдор Достоевский")
+        BookCardItem("Пиковая дама", {}, {}, Modifier.weight(1f), author = "Александр Пушкин", lastPageIndex = 42, pageCount = 256)
     }
 }

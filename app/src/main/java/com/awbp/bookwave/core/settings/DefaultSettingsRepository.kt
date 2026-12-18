@@ -42,6 +42,9 @@ internal class DefaultSettingsRepository @Inject constructor(
     override suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError> =
         write { localDataSource.setThemeMode(mode.asProto()) }
 
+    override suspend fun setUseDocumentCovers(enabled: Boolean): AppResult<Unit, SettingsError> =
+        write { localDataSource.setUseDocumentCovers(enabled) }
+
     override suspend fun setBookSortOrder(order: BookSortOrder): AppResult<Unit, SettingsError> =
         write { localDataSource.setBookSortOrder(order.asProto()) }
 

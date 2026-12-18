@@ -24,6 +24,10 @@ class SettingsLocalDataSource @Inject constructor(
         }
     }
 
+    suspend fun setUseDocumentCovers(enabled: Boolean) {
+        dataStore.updateData { it.toBuilder().setUseDocumentCovers(enabled).build() }
+    }
+
     suspend fun setBookSortOrder(order: UserSettings.BookSortOrder) {
         dataStore.updateData { it.toBuilder().setBookSortOrder(order).build() }
     }

@@ -18,6 +18,7 @@ internal fun UserSettings.asExternalModel() = AppSettings(
         else -> ThemeMode.SYSTEM
     },
     isOledMode = isOledMode,
+    useDocumentCovers = useDocumentCovers,
     isDynamicColor = dynamicColorEnabled,
     bookSortOrder = BookSortOrder.entries.firstOrNull { it.name == bookSortOrder.name }
         ?: BookSortOrder.NEWEST_FIRST,

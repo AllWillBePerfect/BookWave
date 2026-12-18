@@ -38,6 +38,24 @@ class ShelfSortSettingsTest {
     }
 
     @Test
+    fun coverPreferenceSurvivesReopening() = runBlocking {
+        val file = folder.newFile("covers.pb")
+        file.writeBytes(UserSettings.newBuilder().setIsOledMode(true).build().toByteArray())
+        open(file) {
+            assertEquals(false, userSettings.first().useDocumentCovers)
+            assertTrue(setUseDocumentCovers(true) is AppResult.Success)
+        }
+        open(file) {
+            assertTrue(userSettings.first().useDocumentCovers)
+            assertTrue(setUseDocumentCovers(false) is AppResult.Success)
+        }
+        open(file) {
+            assertEquals(false, userSettings.first().useDocumentCovers)
+            assertTrue(userSettings.first().isOledMode)
+        }
+    }
+
+    @Test
     fun unknownOrderUsesDefault() {
         val proto = UserSettings.newBuilder().setBookSortOrderValue(999).build()
         assertEquals(BookSortOrder.NEWEST_FIRST, proto.asExternalModel().bookSortOrder)

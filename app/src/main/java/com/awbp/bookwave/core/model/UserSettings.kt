@@ -5,6 +5,7 @@ data class UserSettings(
     val isOledMode: Boolean,
     val isDynamicColor: Boolean,
     val shelfLayout: ShelfLayout,
+    val useDocumentCovers: Boolean = false,
     val bookSortOrder: BookSortOrder = BookSortOrder.NEWEST_FIRST,
 ) {
     companion object {

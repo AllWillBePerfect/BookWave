@@ -48,6 +48,8 @@ import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.ui.book.BookCardItem
 import com.awbp.bookwave.core.ui.book.BookListItem
 import com.awbp.bookwave.core.ui.book.rememberBookCover
+import com.awbp.bookwave.screens.shelf.widget.CollectionBottomSheet
+import com.awbp.bookwave.screens.shelf.widget.CollectionStrip
 import com.awbp.bookwave.screens.shelf.widget.ShelfSearchBar
 import com.awbp.bookwave.screens.shelf.widget.ShelfSortOptions
 import java.io.File
@@ -76,7 +78,9 @@ fun ShelfContentRoute(
     onContinueReading: (Book) -> Unit,
     onSearch: () -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
+    collectionsViewModel: CollectionsViewModel = hiltViewModel(),
 ) {
+    val collections by collectionsViewModel.uiState.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val openBookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onAction(ShelfUiAction.ImportBook(it)) }
@@ -98,6 +102,8 @@ fun ShelfContentRoute(
         }
         is ShelfUiState.Success -> ShelfContent(
             state = shelf,
+            collections = collections,
+            onCollectionAction = collectionsViewModel::onAction,
             onSearch = onSearch,
             onAction = viewModel::onAction,
             onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
@@ -126,6 +132,8 @@ private fun ShelfScreen(
 @Composable
 internal fun ShelfContent(
     state: ShelfUiState.Success,
+    collections: CollectionsUiState = CollectionsUiState(),
+    onCollectionAction: (CollectionAction) -> Unit = {},
     onSearch: () -> Unit = {},
     onAction: (ShelfUiAction) -> Unit = {},
     onToggleLayout: () -> Unit = {},
@@ -135,6 +143,13 @@ internal fun ShelfContent(
     onFavoriteClick: (String) -> Unit = {},
     loadCover: suspend (String) -> File? = { null },
 ) {
+    CollectionBottomSheet(
+        state = collections,
+        library = state.books,
+        onAction = onCollectionAction,
+        onBookClick = onBookClick,
+        loadCover = loadCover,
+    )
     var showSort by rememberSaveable { mutableStateOf(false) }
     BookWaveBottomSheet(visible = showSort, onDismissRequest = { showSort = false }) {
         ShelfSortOptions(state.sortOrder) { order ->
@@ -170,6 +185,10 @@ internal fun ShelfContent(
                     onOpen = { onContinueReading(book) },
                 )
             }
+        }
+
+        item(key = "collections", span = { GridItemSpan(maxLineSpan) }) {
+            CollectionStrip(collections, onCollectionAction, state.books, loadCover)
         }
 
         item(key = "library-heading", span = { GridItemSpan(maxLineSpan) }) {

@@ -81,7 +81,7 @@ private fun BookDetailsScreen(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BookCover(book.title, cover, book.fileType, Modifier.size(154.dp, 220.dp))
+            BookCover(book.title, cover, book.fileType, Modifier.size(154.dp, 231.dp), book.author)
             Text(
                 book.title, modifier = Modifier.padding(top = 20.dp),
                 style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,

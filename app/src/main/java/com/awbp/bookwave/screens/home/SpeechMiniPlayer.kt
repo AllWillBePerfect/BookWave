@@ -1,7 +1,6 @@
 package com.awbp.bookwave.screens.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -14,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,8 +25,6 @@ import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.FileType
 import com.awbp.bookwave.core.tts.SpeechMode
 import com.awbp.bookwave.core.ui.book.BookCover
-import com.awbp.bookwave.core.ui.book.background
-import com.awbp.bookwave.core.ui.book.foreground
 
 @Composable
 internal fun SpeechMiniPlayer(
@@ -65,15 +61,7 @@ internal fun SpeechMiniPlayer(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val jacket = Modifier.size(36.dp, 50.dp)
-                if (cover != null) {
-                    BookCover(state.title, cover, state.fileType, jacket)
-                } else {
-                    Box(jacket.background(state.fileType.background, MaterialTheme.shapes.extraSmall),
-                        contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.icon_book), null, tint = state.fileType.foreground)
-                    }
-                }
+                BookCover(state.title, cover, state.fileType, Modifier.size(34.dp, 51.dp), state.book?.author)
                 Column {
                     Text(state.title, style = MaterialTheme.typography.titleSmall,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)

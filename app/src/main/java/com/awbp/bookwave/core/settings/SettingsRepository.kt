@@ -16,6 +16,7 @@ interface SettingsRepository {
     ): AppResult<Unit, SettingsError>
 
     suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError>
+    suspend fun setUseDocumentCovers(enabled: Boolean): AppResult<Unit, SettingsError>
     suspend fun setBookSortOrder(order: BookSortOrder): AppResult<Unit, SettingsError>
     suspend fun toggleShelfLayout(): AppResult<Unit, SettingsError>
     suspend fun toggleOledMode(): AppResult<Unit, SettingsError>

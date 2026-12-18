@@ -35,6 +35,10 @@ class FakeSettingsRepository(
         user.update { it.copy(isDynamicColor = !it.isDynamicColor) }
     }
 
+    override suspend fun setUseDocumentCovers(enabled: Boolean) = write {
+        user.update { it.copy(useDocumentCovers = enabled) }
+    }
+
     override suspend fun setBookSortOrder(order: BookSortOrder) = write {
         user.update { it.copy(bookSortOrder = order) }
     }
