@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,17 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.protobuf)
 }
+
+val signingProperties = Properties().apply {
+    val contents = providers.fileContents(
+        rootProject.layout.projectDirectory.file("signing/keystore.properties"),
+    ).asText.orNull
+    if (contents != null) load(contents.reader())
+}
+
+fun signingValue(name: String): String? =
+    providers.environmentVariable(name).orNull
+        ?: signingProperties.getProperty(name)
 
 android {
     namespace = "com.awbp.bookwave"
@@ -23,12 +36,35 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            storeType = "PKCS12"
+            storeFile = rootProject.file(
+                signingValue("DEBUG_KEYSTORE_FILE") ?: "signing/bookwave-debug.p12",
+            )
+            storePassword = signingValue("DEBUG_STORE_PASSWORD")
+            keyAlias = signingValue("DEBUG_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = signingValue("DEBUG_KEY_PASSWORD")
+        }
+        create("release") {
+            storeType = "PKCS12"
+            storeFile = rootProject.file(
+                signingValue("RELEASE_KEYSTORE_FILE") ?: "signing/bookwave-release.p12",
+            )
+            storePassword = signingValue("RELEASE_STORE_PASSWORD")
+            keyAlias = signingValue("RELEASE_KEY_ALIAS") ?: "bookwave-release"
+            keyPassword = signingValue("RELEASE_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

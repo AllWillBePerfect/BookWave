@@ -14,3 +14,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local Android signing keys and credentials
+/signing/
+*.jks
+*.keystore
+/keystore.properties
