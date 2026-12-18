@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.awbp.bookwave.screens.details.BookDetailsRoute
 import com.awbp.bookwave.screens.home.HomeRoute
 import com.awbp.bookwave.screens.pdfreader.PdfReaderRoute
+import com.awbp.bookwave.screens.search.SearchRoute
 import com.awbp.bookwave.screens.settings.SettingsRoute
 import com.awbp.bookwave.screens.shelf.ShelfContentRoute
 import com.awbp.bookwave.screens.shelf.ShelfScreenRoute
@@ -23,6 +24,9 @@ sealed interface Route {
 
     @Serializable
     data object Shelf : Route
+
+    @Serializable
+    data object Search : Route
 
     @Serializable
     data object Settings : Route
@@ -49,6 +53,9 @@ internal fun BookWaveNavHost(
             FileType.EPUB -> navController.navigate(Route.EpubReader(book.id)) { launchSingleTop = true }
         }
     }
+    val openSearch: () -> Unit = {
+        navController.navigate(Route.Search) { launchSingleTop = true }
+    }
     val openDetails: (String) -> Unit = { bookId ->
         navController.navigate(Route.BookDetails(bookId)) { launchSingleTop = true }
     }
@@ -64,6 +71,7 @@ internal fun BookWaveNavHost(
                     ShelfContentRoute(
                         onBookClick = openDetails,
                         onContinueReading = openBook,
+                        onSearch = openSearch,
                     )
                 },
                 onSettingsClick = {
@@ -75,7 +83,14 @@ internal fun BookWaveNavHost(
             ShelfScreenRoute(
                 onBookClick = openDetails,
                 onContinueReading = openBook,
+                onSearch = openSearch,
                 onBackClick = { navController.popBackStack() },
+            )
+        }
+        composable<Route.Search> {
+            SearchRoute(
+                onBack = { navController.popBackStack() },
+                onBookClick = openDetails,
             )
         }
         composable<Route.BookDetails> {

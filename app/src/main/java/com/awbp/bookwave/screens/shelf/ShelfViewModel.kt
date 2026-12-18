@@ -1,7 +1,6 @@
 package com.awbp.bookwave.screens.shelf
 
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbp.bookwave.core.library.BookLibraryRepository
@@ -9,7 +8,6 @@ import com.awbp.bookwave.core.library.LibraryError
 import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.BookSortOrder
-import com.awbp.bookwave.core.model.ShelfFilters
 import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.settings.SettingsRepository
 import com.awbp.bookwave.domain.library.FilterAndSortBooksUseCase
@@ -41,10 +39,7 @@ sealed interface ShelfUiState {
         val sortWriteFailed: Boolean = false,
         val books: List<Book> = emptyList(),
         val lastOpenedBook: Book? = null,
-        val searchQuery: String = "",
-        val filters: ShelfFilters = ShelfFilters(),
         val sortOrder: BookSortOrder = BookSortOrder.NEWEST_FIRST,
-        val hasNoMatches: Boolean = false,
         val isImporting: Boolean = false,
         val hasLoadError: Boolean = false,
         val importError: LibraryError? = null,
@@ -90,25 +85,7 @@ internal fun Flow<AppResult<List<Book>, LibraryError>>.shelfStates(): Flow<Shelf
         }
     }
 
-internal fun ShelfUiState.Success.withResults(
-    filterAndSort: FilterAndSortBooksUseCase,
-    query: String,
-    filters: ShelfFilters,
-    order: BookSortOrder,
-): ShelfUiState.Success {
-    val results = filterAndSort(books, query, filters, order)
-    return copy(
-        books = results,
-        searchQuery = query,
-        filters = filters,
-        sortOrder = order,
-        hasNoMatches = books.isNotEmpty() && results.isEmpty(),
-    )
-}
-
 sealed interface ShelfUiAction {
-    data class SetSearchQuery(val query: String) : ShelfUiAction
-    data class SetFilters(val filters: ShelfFilters) : ShelfUiAction
     data class SetSortOrder(val order: BookSortOrder) : ShelfUiAction
     data object Retry : ShelfUiAction
     data object ToggleLayout : ShelfUiAction
@@ -121,17 +98,9 @@ class ShelfViewModel @Inject constructor(
     private val repository: BookLibraryRepository,
     private val settings: SettingsRepository,
     private val importBook: ImportBookUseCase,
-    private val savedStateHandle: SavedStateHandle,
     filterAndSort: FilterAndSortBooksUseCase,
 ) : ViewModel() {
-    private companion object {
-        const val QUERY = "shelf_query"
-        const val FILTERS = "shelf_filters"
-    }
-
     private val operations = MutableStateFlow(ShelfOperations())
-
-    val searchQuery = savedStateHandle.getStateFlow(QUERY, "")
 
     private val reload = MutableStateFlow(0)
 
@@ -139,12 +108,11 @@ class ShelfViewModel @Inject constructor(
     private val results = combine(
         // stateIn supplies the initial Loading. Keep the existing grid on resubscription.
         reload.flatMapLatest { repository.books.shelfStates() }.drop(1),
-        searchQuery,
-        savedStateHandle.getStateFlow(FILTERS, ShelfFilters()),
         settings.userSettings.map { it.bookSortOrder }.distinctUntilChanged(),
-    ) { library, query, filters, order ->
-        if (library is ShelfUiState.Success) library.withResults(filterAndSort, query, filters, order)
-        else library
+    ) { library, order ->
+        if (library is ShelfUiState.Success) {
+            library.copy(books = filterAndSort(library.books, sortOrder = order), sortOrder = order)
+        } else library
     }.flowOn(Dispatchers.Default)
 
     val uiState = combine(
@@ -171,8 +139,6 @@ class ShelfViewModel @Inject constructor(
 
     fun onAction(action: ShelfUiAction) {
         when (action) {
-            is ShelfUiAction.SetSearchQuery -> savedStateHandle[QUERY] = action.query
-            is ShelfUiAction.SetFilters -> savedStateHandle[FILTERS] = action.filters
             is ShelfUiAction.SetSortOrder -> viewModelScope.launch {
                 val result = settings.setBookSortOrder(action.order)
                 operations.update { it.copy(sortWriteFailed = result is AppResult.Failure) }

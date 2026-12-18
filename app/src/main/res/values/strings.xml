@@ -79,4 +79,6 @@
     <string name="shelf_recent">Сначала недавно открытые</string>
     <string name="shelf_least_recent">Сначала давно открытые</string>
     <string name="shelf_retry">Повторить</string>
+    <string name="search_books">Поиск книг</string>
+    <string name="search_back">Вернуться на полку</string>
 </resources>

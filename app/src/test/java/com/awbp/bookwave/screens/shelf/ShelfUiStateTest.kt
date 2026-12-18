@@ -3,32 +3,25 @@ package com.awbp.bookwave.screens.shelf
 import com.awbp.bookwave.core.library.LibraryError
 import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.core.model.Book
-import com.awbp.bookwave.core.model.BookSortOrder
-import com.awbp.bookwave.core.model.ShelfFilters
 import com.awbp.bookwave.domain.library.FilterAndSortBooksUseCase
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShelfUiStateTest {
     @Test
-    fun emptySearchResultsKeepContinueReadingAndDifferFromEmptyLibrary() {
+    fun searchingDoesNotChangeTheShelfOrContinueReading() = runBlocking {
         val book = Book("1", "Дюна", lastOpenedAt = 30)
-        val library = ShelfUiState.Success(books = listOf(book), lastOpenedBook = book)
-        fun search(state: ShelfUiState.Success) = state.withResults(
-            FilterAndSortBooksUseCase(), "Море", ShelfFilters(), BookSortOrder.NEWEST_FIRST,
-        )
+        val library = flowOf(AppResult.Success(listOf(book))).shelfStates().toList().last() as ShelfUiState.Success
+        val results = FilterAndSortBooksUseCase()(library.books, query = "Море")
 
-        val results = search(library)
-        assertTrue(results.books.isEmpty())
-        assertTrue(results.hasNoMatches)
-        assertEquals(book, results.lastOpenedBook)
-        assertFalse(search(ShelfUiState.Success()).hasNoMatches)
+        assertTrue(results.isEmpty())
+        assertEquals(listOf(book), library.books)
+        assertEquals(book, library.lastOpenedBook)
     }
 
     @Test

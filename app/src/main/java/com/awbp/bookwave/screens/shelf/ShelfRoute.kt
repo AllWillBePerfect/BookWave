@@ -48,8 +48,6 @@ import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.ui.book.BookCardItem
 import com.awbp.bookwave.core.ui.book.BookListItem
 import com.awbp.bookwave.core.ui.book.rememberBookCover
-import com.awbp.bookwave.core.model.ShelfFilters
-import com.awbp.bookwave.screens.shelf.widget.ShelfFilterOptions
 import com.awbp.bookwave.screens.shelf.widget.ShelfSearchBar
 import com.awbp.bookwave.screens.shelf.widget.ShelfSortOptions
 import java.io.File
@@ -58,6 +56,7 @@ import java.io.File
 fun ShelfScreenRoute(
     onBookClick: (String) -> Unit,
     onContinueReading: (Book) -> Unit,
+    onSearch: () -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
     onBackClick: (() -> Unit)? = null,
 ) {
@@ -65,6 +64,7 @@ fun ShelfScreenRoute(
         ShelfContentRoute(
             onBookClick = onBookClick,
             onContinueReading = onContinueReading,
+            onSearch = onSearch,
             viewModel = viewModel,
         )
     }
@@ -74,10 +74,10 @@ fun ShelfScreenRoute(
 fun ShelfContentRoute(
     onBookClick: (String) -> Unit,
     onContinueReading: (Book) -> Unit,
+    onSearch: () -> Unit,
     viewModel: ShelfViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val openBookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onAction(ShelfUiAction.ImportBook(it)) }
     }
@@ -98,7 +98,7 @@ fun ShelfContentRoute(
         }
         is ShelfUiState.Success -> ShelfContent(
             state = shelf,
-            query = query,
+            onSearch = onSearch,
             onAction = viewModel::onAction,
             onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
             onImportClick = { openBookPicker.launch(arrayOf("application/pdf", "application/epub+zip")) },
@@ -126,7 +126,7 @@ private fun ShelfScreen(
 @Composable
 internal fun ShelfContent(
     state: ShelfUiState.Success,
-    query: String = state.searchQuery,
+    onSearch: () -> Unit = {},
     onAction: (ShelfUiAction) -> Unit = {},
     onToggleLayout: () -> Unit = {},
     onBookClick: (String) -> Unit = {},
@@ -135,7 +135,6 @@ internal fun ShelfContent(
     onFavoriteClick: (String) -> Unit = {},
     loadCover: suspend (String) -> File? = { null },
 ) {
-    var showFilters by rememberSaveable { mutableStateOf(false) }
     var showSort by rememberSaveable { mutableStateOf(false) }
     BookWaveBottomSheet(visible = showSort, onDismissRequest = { showSort = false }) {
         ShelfSortOptions(state.sortOrder) { order ->
@@ -143,13 +142,6 @@ internal fun ShelfContent(
             showSort = false
         }
     }
-    BookWaveBottomSheet(visible = showFilters, onDismissRequest = { showFilters = false }) {
-        ShelfFilterOptions(state.filters) { filters ->
-            onAction(ShelfUiAction.SetFilters(filters))
-            showFilters = false
-        }
-    }
-
     val listMode = state.layout == ShelfLayout.LIST
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (listMode) 1 else 2),
@@ -211,13 +203,7 @@ internal fun ShelfContent(
         }
 
         item(key = "library-search", span = { GridItemSpan(maxLineSpan) }) {
-            ShelfSearchBar(
-                query = query,
-                filters = state.filters,
-                onQuery = { onAction(ShelfUiAction.SetSearchQuery(it)) },
-                onFilters = { onAction(ShelfUiAction.SetFilters(it)) },
-                onOpenFilters = { showFilters = true },
-            )
+            ShelfSearchBar(onClick = onSearch)
         }
 
         if (state.sortWriteFailed) {
@@ -269,20 +255,9 @@ internal fun ShelfContent(
         if (state.books.isEmpty() && !state.isImporting && !state.hasLoadError) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = stringResource(if (state.hasNoMatches) R.string.shelf_no_matches else R.string.shelf_no_books),
+                    text = stringResource(R.string.shelf_no_books),
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
-            }
-        }
-
-        if (state.hasNoMatches && !state.hasLoadError && !state.isImporting) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                TextButton(onClick = {
-                    onAction(ShelfUiAction.SetSearchQuery(""))
-                    onAction(ShelfUiAction.SetFilters(ShelfFilters()))
-                }) {
-                    Text(stringResource(R.string.shelf_reset_search))
-                }
             }
         }
 
