@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.res.painterResource
+import com.awbp.bookwave.core.model.CoverMotif
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -20,31 +24,16 @@ import com.awbp.bookwave.core.model.FileType
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal data class CoverPalette(val paper: Color, val ink: Color, val line: Color)
-
-internal val CoverMotif.palette: CoverPalette
-    get() = when (this) {
-        CoverMotif.NIGHT -> CoverPalette(Color(0xFF25254C), Color(0xFFE0D6FF), Color(0xFF8784BE))
-        CoverMotif.CARDS -> CoverPalette(Color(0xFF502837), Color(0xFFFFD1D1), Color(0xFFC17F94))
-        CoverMotif.BLOSSOM -> CoverPalette(Color(0xFF203F35), Color(0xFFF0EEC7), Color(0xFFA6BD89))
-        CoverMotif.HEART -> CoverPalette(Color(0xFF543327), Color(0xFFFFD9A9), Color(0xFFCE976A))
-        CoverMotif.SEA -> CoverPalette(Color(0xFF103C4B), Color(0xFFC8F5EC), Color(0xFF73B7BD))
-        CoverMotif.SPACE -> CoverPalette(Color(0xFF382451), Color(0xFFF6D6FF), Color(0xFFA489C8))
-        CoverMotif.DESERT -> CoverPalette(Color(0xFF63391F), Color(0xFFFFE0AB), Color(0xFFD59051))
-        CoverMotif.MOUNTAINS -> CoverPalette(Color(0xFF233850), Color(0xFFD4EEFF), Color(0xFF829FBE))
-        CoverMotif.COMPASS -> CoverPalette(Color(0xFF364334), Color(0xFFF9E9B9), Color(0xFFBCAA76))
-        CoverMotif.SUN -> CoverPalette(Color(0xFF622E32), Color(0xFFFFDEB8), Color(0xFFD68966))
-    }
-
 @Composable
 internal fun IllustratedCover(
     title: String,
     author: String?,
     fileType: FileType,
     modifier: Modifier,
+    design: CoverDesign = rememberCoverDesign(title, author),
 ) {
-    val motif = CoverMotif.forTitle(title)
-    val colors = motif.palette
+    val (motif, colors) = design
+    val illustration = motif.drawable?.let { painterResource(it) }
     Spacer(modifier.drawWithCache {
         val ink = colors.ink.toArgb()
         val byline = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -74,6 +63,8 @@ internal fun IllustratedCover(
             .setMaxLines(if (title.length <= 16) 2 else 3)
             .build()
         val art = JacketArt(colors)
+        val tint = ColorFilter.tint(colors.ink)
+        val iconSize = Size(size.width * 0.64f, size.height * 128f / 300f)
         onDrawBehind {
             drawIntoCanvas {
                 val canvas = it.nativeCanvas
@@ -86,6 +77,11 @@ internal fun IllustratedCover(
                 canvas.translate(21f, 85f - text.height / 2f)
                 text.draw(canvas)
                 canvas.restoreToCount(token)
+            }
+            if (illustration != null) {
+                translate(size.width * 0.19f, size.height * 0.46f) {
+                    with(illustration) { draw(size = iconSize, colorFilter = tint) }
+                }
             }
         }
     })
@@ -235,6 +231,49 @@ private class JacketArt(colors: CoverPalette) {
                         else -> 0f
                     })
                 }
+            }
+            else -> drawDecoration(motif.decoration)
+        }
+    }
+
+    private fun Canvas.drawDecoration(decoration: CoverDecoration) {
+        when (decoration) {
+            CoverDecoration.NONE -> Unit
+            CoverDecoration.STARS -> {
+                star(36f, 170f, 6f)
+                star(154f, 143f, 4f)
+                star(168f, 226f, 5f)
+                star(57f, 260f, 3f)
+            }
+            CoverDecoration.DIAMONDS -> {
+                diamond(32f, 202f)
+                diamond(172f, 202f)
+            }
+            CoverDecoration.DOTS -> {
+                drawCircle(34f, 177f, 3f, accent)
+                drawCircle(45f, 155f, 1.5f, accent)
+                drawCircle(161f, 164f, 2f, accent)
+                drawCircle(170f, 222f, 3f, accent)
+                drawCircle(158f, 247f, 1.5f, accent)
+                drawCircle(41f, 244f, 2f, accent)
+            }
+            CoverDecoration.ORBIT -> {
+                drawCircle(102f, 202f, 71f, line)
+                drawCircle(102f, 131f, 4f, accent)
+                drawCircle(102f, 273f, 4f, accent)
+            }
+            CoverDecoration.RAYS -> {
+                save()
+                repeat(24) { index ->
+                    val length = if (index % 2 == 0) 10f else 5f
+                    drawLine(102f, 138f, 102f, 138f - length, line)
+                    rotate(15f, 102f, 202f)
+                }
+                restore()
+            }
+            CoverDecoration.WAVES -> {
+                wave(263f, 9f)
+                wave(274f, 9f)
             }
         }
     }

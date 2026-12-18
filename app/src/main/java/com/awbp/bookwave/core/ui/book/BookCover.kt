@@ -2,6 +2,7 @@ package com.awbp.bookwave.core.ui.book
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,23 @@ internal fun rememberBookCover(bookId: String, loadCover: suspend (String) -> Fi
     val painter = rememberAsyncImagePainter(file ?: return null)
     val state by painter.state.collectAsStateWithLifecycle()
     return painter.takeIf { state is AsyncImagePainter.State.Success }
+}
+
+@PreviewLightDark
+@Composable
+private fun IllustratedCoversPreview() = PreviewTheme {
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BookCover("Я, робот", null, FileType.EPUB, author = "Айзек Азимов")
+            BookCover("Белые ночи", null, FileType.EPUB, author = "Фёдор Достоевский")
+            BookCover("Дама с собачкой", null, FileType.EPUB, author = "Антон Чехов")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BookCover("Маяк", null, FileType.PDF)
+            BookCover("Война и мир", null, FileType.EPUB, author = "Лев Толстой")
+            BookCover("Мастер и Маргарита", null, FileType.EPUB, author = "Михаил Булгаков")
+        }
+    }
 }
 
 @PreviewLightDark

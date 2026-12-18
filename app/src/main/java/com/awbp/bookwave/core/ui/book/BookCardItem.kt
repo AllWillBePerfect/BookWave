@@ -42,7 +42,7 @@ fun BookCardItem(
                 .fillMaxWidth()
                 .aspectRatio(1.03f)
                 .background(
-                    if (cover == null) lerp(colors.surfaceContainerLow, CoverMotif.forTitle(title).palette.paper, 0.14f)
+                    if (cover == null) lerp(colors.surfaceContainerLow, rememberCoverDesign(title, author).palette.paper, 0.14f)
                     else colors.surfaceContainerLow,
                 ),
             contentAlignment = Alignment.Center,
