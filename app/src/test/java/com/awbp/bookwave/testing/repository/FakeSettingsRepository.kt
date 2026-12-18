@@ -1,6 +1,7 @@
 package com.awbp.bookwave.testing.repository
 
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.BookSortOrder
 import com.awbp.bookwave.core.model.ReaderSettings
 import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.model.ThemeMode
@@ -32,6 +33,10 @@ class FakeSettingsRepository(
 
     override suspend fun toggleDynamicColor() = write {
         user.update { it.copy(isDynamicColor = !it.isDynamicColor) }
+    }
+
+    override suspend fun setBookSortOrder(order: BookSortOrder) = write {
+        user.update { it.copy(bookSortOrder = order) }
     }
 
     override suspend fun toggleShelfLayout() = write {

@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.lifecycleScope
 import com.awbp.bookwave.R
 import kotlinx.coroutines.launch
+import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -18,6 +19,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 
 class EpubHostFragment : Fragment() {
+    private var speechId = 0L
     private var navigator: EpubNavigatorFragment? = null
     private var attachNavigator: (() -> Unit)? = null
 
@@ -60,6 +62,19 @@ class EpubHostFragment : Fragment() {
             }
         }
         attachNavigator?.invoke()
+    }
+
+    suspend fun followSpeech(locator: Locator?) {
+        val reader = navigator ?: return
+        val highlights = if (locator == null) emptyList() else {
+            reader.go(locator, false)
+            listOf(Decoration(
+                id = "spoken-${++speechId}",
+                locator = locator,
+                style = Decoration.Style.Highlight(tint = 0xFFFFB300.toInt(), isActive = true),
+            ))
+        }
+        reader.applyDecorations(highlights, "bookwave-speech")
     }
 
     fun applyPreferences(preferences: EpubPreferences) {

@@ -24,6 +24,10 @@ class SettingsLocalDataSource @Inject constructor(
         }
     }
 
+    suspend fun setBookSortOrder(order: UserSettings.BookSortOrder) {
+        dataStore.updateData { it.toBuilder().setBookSortOrder(order).build() }
+    }
+
     suspend fun toggleShelfLayout() {
         dataStore.updateData { settings ->
             val next = when (settings.shelfLayout) {

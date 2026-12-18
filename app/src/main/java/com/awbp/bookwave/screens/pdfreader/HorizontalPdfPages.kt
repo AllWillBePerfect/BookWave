@@ -1,6 +1,9 @@
 package com.awbp.bookwave.screens.pdfreader
 
 import android.util.Size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import com.awbp.bookwave.core.tts.SpeechChunk
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -32,6 +35,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun HorizontalPdfPages(
+    spoken: SpeechChunk?,
     document: PdfDocument,
     initialPage: Int,
     spacingDp: Int,
@@ -42,6 +46,17 @@ internal fun HorizontalPdfPages(
     modifier: Modifier = Modifier,
 ) {
     val pager = rememberPagerState(initialPage = initialPage) { document.pageCount }
+    var highlight by remember(document) { mutableStateOf<PdfSpeechHighlight?>(null) }
+    LaunchedEffect(document, spoken) {
+        val page = spoken?.position?.page
+        if (spoken == null || page == null || page !in 0 until document.pageCount) {
+            highlight = null
+            return@LaunchedEffect
+        }
+        if (highlight?.page != page) highlight = null
+        if (pager.currentPage != page) pager.scrollToPage(page)
+        highlight = findSpeechHighlight(document, spoken)
+    }
     val scope = rememberCoroutineScope()
     val report by rememberUpdatedState(onPage)
     DisposableEffect(pager) {
@@ -56,12 +71,12 @@ internal fun HorizontalPdfPages(
         modifier = modifier,
         pageSpacing = spacingDp.dp,
     ) { index ->
-        PdfPageImage(document, index, theme, onTap)
+        PdfPageImage(document, index, theme, onTap, highlight?.takeIf { it.page == index })
     }
 }
 
 @Composable
-private fun PdfPageImage(document: PdfDocument, index: Int, theme: PageTheme, onTap: () -> Unit) {
+private fun PdfPageImage(document: PdfDocument, index: Int, theme: PageTheme, onTap: () -> Unit, highlight: PdfSpeechHighlight?) {
     val tap by rememberUpdatedState(onTap)
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val width = constraints.maxWidth
@@ -131,6 +146,22 @@ private fun PdfPageImage(document: PdfDocument, index: Int, theme: PageTheme, on
                     scaleY = zoom
                     translationX = offset.x
                     translationY = offset.y
+                }
+                .drawWithContent {
+                    drawContent()
+                    if (highlight != null) {
+                        val scaleX = bitmap.width * fit / highlight.width
+                        val scaleY = bitmap.height * fit / highlight.height
+                        val left = (size.width - bitmap.width * fit) / 2
+                        val top = (size.height - bitmap.height * fit) / 2
+                        for (rect in highlight.bounds) {
+                            drawRect(
+                                Color(SPEECH_COLOR),
+                                Offset(left + rect.left * scaleX, top + rect.top * scaleY),
+                                androidx.compose.ui.geometry.Size(rect.width() * scaleX, rect.height() * scaleY),
+                            )
+                        }
+                    }
                 }
                 .pageColors(theme),
         )

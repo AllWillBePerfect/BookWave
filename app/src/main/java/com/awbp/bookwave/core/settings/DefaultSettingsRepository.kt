@@ -1,6 +1,7 @@
 package com.awbp.bookwave.core.settings
 
 import com.awbp.bookwave.core.model.AppResult
+import com.awbp.bookwave.core.model.BookSortOrder
 import com.awbp.bookwave.core.model.ReaderSettings
 import com.awbp.bookwave.core.model.ThemeMode
 import com.awbp.bookwave.core.model.UserSettings
@@ -40,6 +41,9 @@ internal class DefaultSettingsRepository @Inject constructor(
 
     override suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit, SettingsError> =
         write { localDataSource.setThemeMode(mode.asProto()) }
+
+    override suspend fun setBookSortOrder(order: BookSortOrder): AppResult<Unit, SettingsError> =
+        write { localDataSource.setBookSortOrder(order.asProto()) }
 
     override suspend fun toggleShelfLayout(): AppResult<Unit, SettingsError> =
         write { localDataSource.toggleShelfLayout() }

@@ -57,7 +57,7 @@ class BackgroundSpeechTest {
                 val collector = launch { vm.state.collect {} }
                 try {
                     withTimeout(10000) { vm.state.first { it.selected != null } }
-                    scenario.onActivity { vm.read { SpeechBook.Pdf(Uri.fromFile(file), 0) } }
+                    scenario.onActivity { vm.read { SpeechBook.Pdf("test-book", Uri.fromFile(file), 0) } }
                     withTimeout(30000) { vm.state.first { it.mode == SpeechMode.Playing || it.message != null } }
                     check(vm.state.value.mode == SpeechMode.Playing) { vm.state.value.toString() }
                 } finally {

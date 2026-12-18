@@ -1,5 +1,6 @@
 package com.awbp.bookwave.core.settings
 
+import com.awbp.bookwave.core.model.BookSortOrder
 import com.awbp.bookwave.core.model.PageTheme
 import com.awbp.bookwave.core.model.ReaderSettings
 import com.awbp.bookwave.core.model.ReadingMode
@@ -18,11 +19,15 @@ internal fun UserSettings.asExternalModel() = AppSettings(
     },
     isOledMode = isOledMode,
     isDynamicColor = dynamicColorEnabled,
+    bookSortOrder = BookSortOrder.entries.firstOrNull { it.name == bookSortOrder.name }
+        ?: BookSortOrder.NEWEST_FIRST,
     shelfLayout = when (shelfLayout) {
         UserSettings.ShelfLayout.SHELF_LAYOUT_LIST -> ShelfLayout.LIST
         else -> ShelfLayout.GRID
     },
 )
+
+internal fun BookSortOrder.asProto(): UserSettings.BookSortOrder = UserSettings.BookSortOrder.valueOf(name)
 
 internal fun ThemeMode.asProto(): ProtoThemeMode = when (this) {
     ThemeMode.SYSTEM -> ProtoThemeMode.THEME_MODE_SYSTEM

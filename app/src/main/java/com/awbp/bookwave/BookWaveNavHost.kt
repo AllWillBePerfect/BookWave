@@ -61,6 +61,7 @@ internal fun BookWaveNavHost(
     ) {
         composable<Route.Home> {
             HomeRoute(
+                onOpenBook = openBook,
                 booksContent = {
                     ShelfContentRoute(
                         onBookClick = openDetails,

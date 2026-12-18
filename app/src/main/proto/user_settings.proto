@@ -22,6 +22,17 @@ message UserSettings {
   optional bool is_dynamic_color = 3;
   ShelfLayout shelf_layout = 4;
   ReaderPreferences reader = 5;
+
+  enum BookSortOrder {
+    NEWEST_FIRST = 0;
+    OLDEST_FIRST = 1;
+    TITLE_ASC = 2;
+    TITLE_DESC = 3;
+    RECENTLY_OPENED = 4;
+    LEAST_RECENTLY_OPENED = 5;
+  }
+
+  BookSortOrder book_sort_order = 6;
 }
 
 message ReaderPreferences {

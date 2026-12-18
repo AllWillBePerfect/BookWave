@@ -61,13 +61,22 @@ fun BookCardItem(
                 .fillMaxWidth()
                 .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 2.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!author.isNullOrBlank()) {
-                Text(author, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            BookProgress(lastPageIndex, pageCount, epubProgress)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = author.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            BookProgress(lastPageIndex, pageCount, epubProgress, reserveSpace = true)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -84,7 +93,7 @@ fun BookCardItem(
 @Composable
 private fun Preview() = PreviewTheme {
     Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BookCardItem("Дюна", {}, {}, Modifier.weight(1f), fileType = FileType.EPUB, author = "Фрэнк Герберт")
-        BookCardItem("451° по Фаренгейту", {}, {}, Modifier.weight(1f), author = "Рэй Брэдбери")
+        BookCardItem("Дюна", {}, {}, Modifier.weight(1f), fileType = FileType.EPUB)
+        BookCardItem("451° по Фаренгейту", {}, {}, Modifier.weight(1f), author = "Рэй Брэдбери", lastPageIndex = 42, pageCount = 256)
     }
 }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BookDao {
-    @Query("SELECT id, title, author, pageCount, lastPageIndex, lastOpenedAt, isFavorite, fileType, epubProgress FROM books ORDER BY addedAt DESC, id")
+    @Query("SELECT id, title, author, pageCount, lastPageIndex, lastOpenedAt, isFavorite, fileType, epubProgress, addedAt FROM books ORDER BY addedAt DESC, id")
     fun observeBooks(): Flow<List<BookRow>>
 
     @Query("SELECT * FROM books WHERE id = :id")

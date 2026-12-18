@@ -182,7 +182,7 @@ private fun BookInfo(details: BookDetails) {
             FileTypeBadge(details.book.fileType)
             details.book.pageCount?.let { InfoRow(R.string.details_pages, it.toString()) }
             InfoRow(R.string.details_size, Formatter.formatShortFileSize(LocalContext.current, details.fileSize))
-            InfoRow(R.string.details_added, date.format(Date(details.addedAt)))
+            InfoRow(R.string.details_added, date.format(Date(details.book.addedAt)))
             details.book.lastOpenedAt?.let { InfoRow(R.string.details_opened, date.format(Date(it))) }
         }
     }
@@ -205,10 +205,9 @@ private fun Preview() = PreviewTheme {
     BookDetailsScreen(
         state = BookDetailsUiState(
             details = BookDetails(
-                book = Book("preview", "Дюна", "Фрэнк Герберт", 349, 156, 1750000000000L, true),
+                book = Book("preview", "Дюна", "Фрэнк Герберт", 349, 156, 1750000000000L, true, addedAt = 1749000000000L),
                 description = "История Пола Атрейдеса на планете Арракис.",
                 fileSize = 5242880,
-                addedAt = 1749000000000L,
             ),
             loading = false,
         ),

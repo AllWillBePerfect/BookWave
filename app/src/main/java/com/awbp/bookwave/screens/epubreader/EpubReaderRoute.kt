@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.awbp.bookwave.core.tts.SpeechBook
 import com.awbp.bookwave.core.ui.reader.SpeechControls
+import com.awbp.bookwave.core.ui.reader.spokenChunk
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -71,6 +72,8 @@ private fun EpubReaderScreen(
     var host by remember { mutableStateOf<EpubHostFragment?>(null) }
     var current by remember(ready) { mutableStateOf(initialLocator) }
     var panel by rememberSaveable { mutableStateOf<EpubPanel?>(null) }
+    val spoken = spokenChunk(ready?.bookId)
+    LaunchedEffect(host, spoken) { host?.followSpeech(spoken?.element) }
     val progress = current?.locations?.totalProgression
     var fontSize by rememberSaveable { mutableDoubleStateOf(1.0) }
     val preferences = remember(darkTheme, fontSize) {
@@ -101,7 +104,7 @@ private fun EpubReaderScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.epub_previous))
                     }
                     TextButton(onClick = { fontSize -= 0.125 }, enabled = fontSize > 0.625) { Text("A−") }
-                    SpeechControls(compact = true) {
+                    SpeechControls(bookId = ready.bookId, compact = true) {
                         SpeechBook.Epub(
                             ready.bookId, ready.publication.metadata.title ?: "EPUB",
                             host?.visiblePosition() ?: current,

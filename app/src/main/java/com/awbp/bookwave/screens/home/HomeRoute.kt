@@ -1,6 +1,10 @@
 package com.awbp.bookwave.screens.home
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.key
+import com.awbp.bookwave.core.model.Book
+import com.awbp.bookwave.core.ui.book.rememberBookCover
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -38,6 +42,7 @@ private val HomeTab.icon: ImageVector
 
 @Composable
 fun HomeRoute(
+    onOpenBook: (Book) -> Unit,
     booksContent: @Composable () -> Unit,
     onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -46,6 +51,20 @@ fun HomeRoute(
 
     HomeScreen(
         selectedTab = selectedTab,
+        miniPlayer = {
+            val player by viewModel.miniPlayer.collectAsStateWithLifecycle()
+            player?.let { state ->
+                key(state.bookId) {
+                    SpeechMiniPlayer(
+                        state = state,
+                        cover = rememberBookCover(state.bookId, viewModel::cover),
+                        onOpenBook = onOpenBook,
+                        onToggle = { viewModel.onAction(HomeUiAction.TogglePlayback) },
+                        onStop = { viewModel.onAction(HomeUiAction.StopPlayback) },
+                    )
+                }
+            }
+        },
         onTabSelected = { viewModel.onAction(HomeUiAction.SelectTab(it)) },
         onSettingsClick = onSettingsClick,
         booksContent = booksContent,
@@ -55,6 +74,7 @@ fun HomeRoute(
 @Composable
 private fun HomeScreen(
     selectedTab: HomeTab,
+    miniPlayer: @Composable () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit,
     onSettingsClick: () -> Unit,
     booksContent: @Composable () -> Unit,
@@ -62,14 +82,17 @@ private fun HomeScreen(
     BookWaveScaffoldWrapper(
         title = selectedTab.label,
         bottomBar = {
-            NavigationBar {
-                HomeTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { onTabSelected(tab) },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
-                    )
+            Column {
+                miniPlayer()
+                NavigationBar {
+                    HomeTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { onTabSelected(tab) },
+                            icon = { Icon(imageVector = tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },

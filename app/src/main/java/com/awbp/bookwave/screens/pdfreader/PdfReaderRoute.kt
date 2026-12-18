@@ -5,6 +5,7 @@ package com.awbp.bookwave.screens.pdfreader
 import androidx.compose.runtime.*
 import com.awbp.bookwave.core.tts.SpeechBook
 import com.awbp.bookwave.core.ui.reader.SpeechControls
+import com.awbp.bookwave.core.ui.reader.spokenChunk
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +26,7 @@ fun PdfReaderRoute(
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val preferences = settings.preferences
     val documentState = rememberPdfDocument(state) { viewModel.onAction(ReaderUiAction.Opened) }
+    val spoken = spokenChunk((documentState as? PdfDocumentState.Open)?.source?.bookId)
     val pdf = (documentState as? PdfDocumentState.Open)?.document
     var viewer by remember(pdf) { mutableStateOf<PdfView?>(null) }
     var horizontalSeek by remember(pdf) { mutableStateOf<((Int) -> Unit)?>(null) }
@@ -50,7 +52,7 @@ fun PdfReaderRoute(
         speech = {
             val source = (documentState as? PdfDocumentState.Open)?.source
             if (source != null && screenState is PdfScreenState.Ready) {
-                SpeechControls(compact = true) { SpeechBook.Pdf(source.uri, screenState.page) }
+                SpeechControls(bookId = source.bookId, compact = true) { SpeechBook.Pdf(source.bookId, source.uri, screenState.page) }
             }
         },
         onBookmarkAction = bookmarksViewModel::onAction,
@@ -71,6 +73,7 @@ fun PdfReaderRoute(
             key(options.readingMode) {
                 if (options.readingMode == ReadingMode.HORIZONTAL) {
                     HorizontalPdfPages(
+                        spoken = spoken,
                         document = pdf,
                         initialPage = screenState.page,
                         spacingDp = options.pageSpacingDp,
@@ -81,6 +84,7 @@ fun PdfReaderRoute(
                         modifier = modifier,
                     )
                 } else {
+                    FollowPdfSpeech(viewer, spoken)
                     PdfPages(
                         document = pdf,
                         initialPage = screenState.page,

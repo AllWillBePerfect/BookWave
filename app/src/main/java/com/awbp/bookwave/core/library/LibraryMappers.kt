@@ -11,18 +11,17 @@ import com.awbp.bookwave.core.model.PdfBookmark
 internal fun BookRow.asExternalModel() = Book(
     id = id, title = title, author = author, pageCount = pageCount,
     lastPageIndex = lastPageIndex, lastOpenedAt = lastOpenedAt, isFavorite = isFavorite,
-    fileType = FileType.valueOf(fileType), epubProgress = epubProgress,
+    fileType = FileType.valueOf(fileType), epubProgress = epubProgress, addedAt = addedAt,
 )
 
 internal fun BookEntity.asDetails() = BookDetails(
     book = Book(
         id = id, title = title, author = author, pageCount = pageCount,
         lastPageIndex = lastPageIndex, lastOpenedAt = lastOpenedAt, isFavorite = isFavorite,
-        fileType = FileType.valueOf(fileType), epubProgress = epubProgress,
+        fileType = FileType.valueOf(fileType), epubProgress = epubProgress, addedAt = addedAt,
     ),
     description = description,
     fileSize = fileSize,
-    addedAt = addedAt,
 )
 
 private const val PDF_PREFIX = "pdf:"

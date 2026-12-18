@@ -1,6 +1,9 @@
 package com.awbp.bookwave.screens.reader
 
 import android.graphics.RectF
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.os.Bundle
 import android.util.SparseArray
 import androidx.pdf.ExperimentalPdfApi
@@ -8,11 +11,16 @@ import androidx.pdf.PdfDocument
 import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
 
+@OptIn(ExperimentalPdfApi::class)
 class ReaderPdfFragment : PdfViewerFragment() {
+    private var createdViewer: PdfView? = null
+    internal var loadedViewer by mutableStateOf<PdfView?>(null)
+        private set
     var onOpened: (() -> Unit)? = null
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
         super.onLoadDocumentSuccess(document)
+        loadedViewer = createdViewer
         onOpened?.invoke()
     }
 
@@ -33,6 +41,7 @@ class ReaderPdfFragment : PdfViewerFragment() {
     @OptIn(ExperimentalPdfApi::class)
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
+        createdViewer = pdfView
         var pendingPage = currentPage
         var requested = false
         pdfView.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
@@ -77,6 +86,8 @@ class ReaderPdfFragment : PdfViewerFragment() {
     }
 
     override fun onDestroyView() {
+        createdViewer = null
+        loadedViewer = null
         onOpened = null
         onPageChanged = null
         super.onDestroyView()

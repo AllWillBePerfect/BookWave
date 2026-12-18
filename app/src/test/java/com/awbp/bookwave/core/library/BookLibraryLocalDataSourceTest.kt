@@ -77,7 +77,7 @@ class BookLibraryLocalDataSourceTest {
 
     private class FakeBookDao : BookDao {
         val rows = mutableMapOf<String, BookEntity>()
-        override fun observeBooks() = flowOf(rows.values.map { BookRow(it.id, it.title, it.author, it.pageCount, it.lastPageIndex, it.lastOpenedAt, it.isFavorite) })
+        override fun observeBooks() = flowOf(rows.values.map { BookRow(it.id, it.title, it.author, it.pageCount, it.lastPageIndex, it.lastOpenedAt, it.isFavorite, it.addedAt, it.fileType, it.epubProgress) })
         override fun observeBook(id: String) = flowOf(rows[id])
         override suspend fun toggleFavorite(id: String) {
             rows[id]?.let { rows[id] = it.copy(isFavorite = !it.isFavorite) }

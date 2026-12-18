@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 sealed interface ReaderUiState {
     data object Loading : ReaderUiState
     data object Unavailable : ReaderUiState
-    data class Ready(val uri: Uri, val pageIndex: Int) : ReaderUiState
+    data class Ready(val uri: Uri, val pageIndex: Int, val bookId: String) : ReaderUiState
 }
 
 sealed interface ReaderUiAction {
@@ -65,7 +65,7 @@ class ReaderViewModel @Inject constructor(
                 is AppResult.Success -> {
                     val progress = repository.lastPageIndex(bookId)
                     currentPage = (progress as? AppResult.Success)?.value ?: 0
-                    ReaderUiState.Ready(result.value, currentPage)
+                    ReaderUiState.Ready(result.value, currentPage, bookId)
                 }
                 is AppResult.Failure -> ReaderUiState.Unavailable
             }

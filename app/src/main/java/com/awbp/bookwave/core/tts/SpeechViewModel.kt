@@ -30,13 +30,14 @@ internal data class SpeechState(
     val mode: SpeechMode = SpeechMode.Idle,
     val active: Voice? = null,
     val percent: Int = 0,
-    val title: String? = null,
+    val book: SpeechBook? = null,
     val message: String? = null,
 )
 
 @HiltViewModel
 internal class SpeechViewModel @Inject constructor(
     private val playback: SpeechPlayback,
+    private val listening: ListeningRepository,
     private val speaker: PiperSpeaker,
     private val voices: PiperVoices,
     @ApplicationContext context: Context,
@@ -77,6 +78,11 @@ internal class SpeechViewModel @Inject constructor(
     fun stop() {
         if (playback.request != null) playback.command(SpeechPlayback.STOP) else task?.cancel()
     }
+
+    val spoken = playback.spoken
+
+    fun nextSentence() = playback.command(SpeechPlayback.NEXT)
+    fun previousSentence() = playback.command(SpeechPlayback.PREVIOUS)
 
     fun pauseOrResume() {
         playback.command(if (state.value.mode == SpeechMode.Paused) SpeechPlayback.RESUME else SpeechPlayback.PAUSE)
@@ -131,15 +137,24 @@ internal class SpeechViewModel @Inject constructor(
         }
     }
 
-    fun read(source: suspend () -> SpeechBook) {
+    fun position(bookId: String) = listening.observe(bookId)
+
+    fun read(resume: ListeningPosition? = null, source: suspend () -> SpeechBook) {
         val voice = state.value.selected ?: return
         viewModelScope.launch {
-            playback.start(source(), voice)
+            val book = source()
+            val target = when {
+                resume == null -> book
+                book is SpeechBook.Pdf -> book.copy(page = resume.page ?: book.page)
+                book is SpeechBook.Epub -> book.copy(start = resume.locator)
+                else -> book
+            }
+            playback.start(target, voice, resume?.chunk ?: 0)
         }
     }
 
     fun previewInstalled(voice: Voice) = runTask(SpeechMode.Preview, voice, "Пример недоступен") {
-        val example = flowOf("На берегу моря стоял старый дом. Вечером в его окнах зажигался свет.")
-        speaker.speak(voice, example, MutableStateFlow(false)) {}
+        val example = "На берегу моря стоял старый дом. Вечером в его окнах зажигался свет."
+        speaker.speak(voice, flowOf(SpeechChunk(example, ListeningPosition())), MutableStateFlow(false)) {}
     }
 }

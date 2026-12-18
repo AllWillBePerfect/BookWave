@@ -13,18 +13,18 @@ import org.junit.Test
 class LibraryMappersTest {
     @Test
     fun shelfAndDetailsExposeTheSameBook() {
-        val row = BookRow("id", "Дюна", "Фрэнк Герберт", 349, 41, 123L, true)
+        val row = BookRow("id", "Дюна", "Фрэнк Герберт", 349, 41, 123L, true, addedAt = 100L)
         val details = BookEntity(
             id = "id", title = "Дюна", author = "Фрэнк Герберт", sha256 = "hash",
             addedAt = 100L, fileSize = 1024L, description = "Роман", pageCount = 349,
             lastPageIndex = 41, lastOpenedAt = 123L, isFavorite = true,
         ).asDetails()
 
-        assertEquals(Book("id", "Дюна", "Фрэнк Герберт", 349, 41, 123L, true, FileType.PDF), row.asExternalModel())
+        assertEquals(Book("id", "Дюна", "Фрэнк Герберт", 349, 41, 123L, true, FileType.PDF, addedAt = 100L), row.asExternalModel())
         assertEquals(row.asExternalModel(), details.book)
         assertEquals("Роман", details.description)
         assertEquals(1024L, details.fileSize)
-        assertEquals(100L, details.addedAt)
+        assertEquals(100L, details.book.addedAt)
     }
 
     @Test

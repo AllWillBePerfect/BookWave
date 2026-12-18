@@ -20,12 +20,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flow
 
 @AndroidEntryPoint
 @UnstableApi
 internal class SpeechService : MediaSessionService() {
     @Inject lateinit var playback: SpeechPlayback
+    @Inject lateinit var listening: ListeningRepository
     @Inject lateinit var speaker: PiperSpeaker
     @Inject lateinit var library: BookLibraryRepository
     @Inject lateinit var epub: EpubEngine
@@ -35,6 +38,8 @@ internal class SpeechService : MediaSessionService() {
     private lateinit var session: MediaSession
     private var readingJob: Job? = null
     private val paused = MutableStateFlow(false)
+    private val history = ArrayDeque<SpeechChunk>()
+    private var generation = 0
     private var ready = false
     private var resumeAfterFocus = false
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -78,6 +83,8 @@ internal class SpeechService : MediaSessionService() {
             SpeechPlayback.START -> startReading()
             SpeechPlayback.PAUSE -> setPlaying(false)
             SpeechPlayback.RESUME -> setPlaying(true)
+            SpeechPlayback.NEXT -> seekSentence(true)
+            SpeechPlayback.PREVIOUS -> seekSentence(false)
             SpeechPlayback.STOP -> finishReading()
             else -> return super.onStartCommand(intent, flags, startId)
         }
@@ -101,6 +108,7 @@ internal class SpeechService : MediaSessionService() {
     private fun startReading() {
         val reading = playback.request ?: return
         if (readingJob != null) return
+        history.clear()
         ready = false
         paused.value = false
         player.start(reading)
@@ -109,31 +117,80 @@ internal class SpeechService : MediaSessionService() {
             finishReading("Другое приложение использует звук")
             return
         }
+        playFrom(reading, reading.book, reading.skip, 0)
+    }
+
+    private fun seekSentence(forward: Boolean) {
+        val reading = playback.request ?: return
+        if (history.isEmpty()) return
+        if (!forward && history.size > 1) history.removeLast()
+        val target = history.last()
+        val book = when (val book = reading.book) {
+            is SpeechBook.Pdf -> book.copy(page = target.position.page ?: return)
+            is SpeechBook.Epub -> book.copy(start = target.position.locator)
+        }
+        if (paused.value && !requestFocus()) return
+        resumeAfterFocus = false
+        readingJob?.cancel()
+        playFrom(reading, book, target.position.chunk, target.sentence + if (forward) 1 else 0)
+    }
+
+    private fun playFrom(reading: Reading, book: SpeechBook, skip: Int, sentence: Int) {
+        val token = ++generation
+        ready = false
         changeMode(SpeechMode.Preparing)
         readingJob = scope.launch {
             val error = try {
                 withContext(Dispatchers.IO) {
-                    speaker.speak(reading.voice, text(reading.book), paused) {
+                    val phrases = when (book) {
+                        is SpeechBook.Pdf -> text(book).speechChunks().sentences().dropWhile {
+                            it.position.page == book.page && it.position.chunk < skip
+                        }
+                        is SpeechBook.Epub -> text(book).speechChunks(skip).sentences()
+                    }
+                    speaker.speak(
+                        reading.voice,
+                        phrases.drop(sentence),
+                        paused,
+                        onPosition = { chunk ->
+                            withContext(Dispatchers.Main.immediate) {
+                                if (generation == token && playback.request === reading) {
+                                    if (history.lastOrNull() != chunk) history.addLast(chunk)
+                                    if (history.size > 128) history.removeFirst()
+                                    playback.announce(book.id, chunk)
+                                }
+                            }
+                            try {
+                                listening.save(book.id, chunk.position)
+                            } catch (error: android.database.sqlite.SQLiteException) {
+                                android.util.Log.w("SpeechService", "Cannot save listening position", error)
+                            }
+                        },
+                    ) {
                         scope.launch {
-                            if (playback.request === reading) {
+                            if (generation == token && playback.request === reading) {
                                 ready = true
                                 if (!paused.value) changeMode(SpeechMode.Playing)
                             }
                         }
                     }
+                    listening.clear(reading.book.id)
                 }
                 null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: NoSpeechText) {
-                "Нет текста для чтения. Для сканов требуется распознавание."
+                if (sentence > 0) {
+                    listening.clear(book.id)
+                    null
+                } else "Нет текста для чтения. Для сканов требуется распознавание."
             } catch (_: LinkageError) {
                 "Движок озвучки недоступен на устройстве"
             } catch (error: Exception) {
                 android.util.Log.e("SpeechService", "Playback failed: ${error.javaClass.simpleName}")
                 "Не удалось озвучить книгу"
             }
-            if (playback.request === reading) finishReading(error)
+            if (generation == token && playback.request === reading) finishReading(error)
         }
     }
 
@@ -167,6 +224,8 @@ internal class SpeechService : MediaSessionService() {
     @Suppress("DEPRECATION")
     private fun finishReading(error: String?) {
         resumeAfterFocus = false
+        generation++
+        history.clear()
         readingJob?.cancel()
         readingJob = null
         audio.abandonAudioFocus(focus)

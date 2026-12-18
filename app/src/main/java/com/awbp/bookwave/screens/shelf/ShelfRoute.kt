@@ -3,6 +3,9 @@ package com.awbp.bookwave.screens.shelf
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,21 +16,28 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.awbp.bookwave.R
+import com.awbp.bookwave.core.designsystem.component.BookWaveBottomSheet
 import com.awbp.bookwave.core.designsystem.component.BookWaveIcon
 import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
 import com.awbp.bookwave.core.designsystem.model.ImageSourceType
@@ -38,6 +48,10 @@ import com.awbp.bookwave.core.model.ShelfLayout
 import com.awbp.bookwave.core.ui.book.BookCardItem
 import com.awbp.bookwave.core.ui.book.BookListItem
 import com.awbp.bookwave.core.ui.book.rememberBookCover
+import com.awbp.bookwave.core.model.ShelfFilters
+import com.awbp.bookwave.screens.shelf.widget.ShelfFilterOptions
+import com.awbp.bookwave.screens.shelf.widget.ShelfSearchBar
+import com.awbp.bookwave.screens.shelf.widget.ShelfSortOptions
 import java.io.File
 
 @Composable
@@ -63,19 +77,37 @@ fun ShelfContentRoute(
     viewModel: ShelfViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val openBookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onAction(ShelfUiAction.ImportBook(it)) }
     }
 
-    ShelfContent(
-        state = state,
-        onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
-        onImportClick = { openBookPicker.launch(arrayOf("application/pdf", "application/epub+zip")) },
-        onBookClick = onBookClick,
-        onContinueReading = onContinueReading,
-        onFavoriteClick = { viewModel.onAction(ShelfUiAction.ToggleFavorite(it)) },
-        loadCover = viewModel::loadCover,
-    )
+    when (val shelf = state) {
+        ShelfUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        is ShelfUiState.Error -> Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(stringResource(R.string.shelf_load_failed), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { viewModel.onAction(ShelfUiAction.Retry) }) {
+                Text(stringResource(R.string.shelf_retry))
+            }
+        }
+        is ShelfUiState.Success -> ShelfContent(
+            state = shelf,
+            query = query,
+            onAction = viewModel::onAction,
+            onToggleLayout = { viewModel.onAction(ShelfUiAction.ToggleLayout) },
+            onImportClick = { openBookPicker.launch(arrayOf("application/pdf", "application/epub+zip")) },
+            onBookClick = onBookClick,
+            onContinueReading = onContinueReading,
+            onFavoriteClick = { viewModel.onAction(ShelfUiAction.ToggleFavorite(it)) },
+            loadCover = viewModel::loadCover,
+        )
+    }
 }
 
 @Composable
@@ -93,7 +125,9 @@ private fun ShelfScreen(
 
 @Composable
 internal fun ShelfContent(
-    state: ShelfUiState,
+    state: ShelfUiState.Success,
+    query: String = state.searchQuery,
+    onAction: (ShelfUiAction) -> Unit = {},
     onToggleLayout: () -> Unit = {},
     onBookClick: (String) -> Unit = {},
     onContinueReading: (Book) -> Unit = {},
@@ -101,6 +135,21 @@ internal fun ShelfContent(
     onFavoriteClick: (String) -> Unit = {},
     loadCover: suspend (String) -> File? = { null },
 ) {
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var showSort by rememberSaveable { mutableStateOf(false) }
+    BookWaveBottomSheet(visible = showSort, onDismissRequest = { showSort = false }) {
+        ShelfSortOptions(state.sortOrder) { order ->
+            onAction(ShelfUiAction.SetSortOrder(order))
+            showSort = false
+        }
+    }
+    BookWaveBottomSheet(visible = showFilters, onDismissRequest = { showFilters = false }) {
+        ShelfFilterOptions(state.filters) { filters ->
+            onAction(ShelfUiAction.SetFilters(filters))
+            showFilters = false
+        }
+    }
+
     val listMode = state.layout == ShelfLayout.LIST
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (listMode) 1 else 2),
@@ -144,6 +193,9 @@ internal fun ShelfContent(
                 IconButton(onClick = onImportClick, enabled = !state.isImporting) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.shelf_import_pdf))
                 }
+                IconButton(onClick = { showSort = true }) {
+                    Icon(painterResource(R.drawable.icon_shelf_sort), stringResource(R.string.shelf_sort))
+                }
                 IconButton(onClick = onToggleLayout) {
                     BookWaveIcon(
                         sourceType =
@@ -158,13 +210,29 @@ internal fun ShelfContent(
             }
         }
 
+        item(key = "library-search", span = { GridItemSpan(maxLineSpan) }) {
+            ShelfSearchBar(
+                query = query,
+                filters = state.filters,
+                onQuery = { onAction(ShelfUiAction.SetSearchQuery(it)) },
+                onFilters = { onAction(ShelfUiAction.SetFilters(it)) },
+                onOpenFilters = { showFilters = true },
+            )
+        }
+
+        if (state.sortWriteFailed) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.shelf_sort_error), color = MaterialTheme.colorScheme.error)
+            }
+        }
+
         if (state.layoutWriteFailed) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(stringResource(R.string.shelf_layout_error), color = MaterialTheme.colorScheme.error)
             }
         }
 
-        if (state.isLoading || state.isImporting) {
+        if (state.isImporting) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
@@ -190,12 +258,31 @@ internal fun ShelfContent(
             }
         }
 
-        if (state.books.isEmpty() && !state.isLoading && !state.isImporting && !state.hasLoadError) {
+        if (state.hasLoadError) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                TextButton(onClick = { onAction(ShelfUiAction.Retry) }) {
+                    Text(stringResource(R.string.shelf_retry))
+                }
+            }
+        }
+
+        if (state.books.isEmpty() && !state.isImporting && !state.hasLoadError) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = stringResource(R.string.shelf_no_books),
+                    text = stringResource(if (state.hasNoMatches) R.string.shelf_no_matches else R.string.shelf_no_books),
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
+            }
+        }
+
+        if (state.hasNoMatches && !state.hasLoadError && !state.isImporting) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                TextButton(onClick = {
+                    onAction(ShelfUiAction.SetSearchQuery(""))
+                    onAction(ShelfUiAction.SetFilters(ShelfFilters()))
+                }) {
+                    Text(stringResource(R.string.shelf_reset_search))
+                }
             }
         }
 

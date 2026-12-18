@@ -7,7 +7,10 @@ import com.awbp.bookwave.core.database.BookWaveDatabase
 import com.awbp.bookwave.core.model.AppResult
 import com.awbp.bookwave.screens.epubreader.chapters
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import com.awbp.bookwave.core.tts.epubText
+import com.awbp.bookwave.core.tts.ListeningRepository
+import com.awbp.bookwave.core.tts.sentences
 import com.awbp.bookwave.core.tts.speechChunks
 import java.io.File
 import java.util.zip.CRC32
@@ -63,7 +66,7 @@ class EpubEngineTest {
                 """)
                 zip.entry("text.xhtml", """
                     <html xmlns="http://www.w3.org/1999/xhtml">
-                      <head><title>Море</title></head><body><p id="shore">На берегу.</p></body>
+                      <head><title>Море</title></head><body><p id="shore">На берегу.</p><p>Вторая строка. Ещё текст.</p></body>
                     </html>
                 """)
             }
@@ -73,7 +76,9 @@ class EpubEngineTest {
             val book = engine.open(file)
             try {
                 assertEquals(1, book.readingOrder.size)
-                assertEquals("На берегу.", epubText(book, null).speechChunks().first())
+                val spoken = epubText(book, null).speechChunks().sentences().first()
+                assertEquals("На берегу.", spoken.text)
+                assertEquals(spoken.text, spoken.element?.text?.highlight)
                 val chapters = book.chapters()
                 assertEquals(listOf("Море", "Берег"), chapters.map { it.link.title })
                 assertEquals(listOf(0, 1), chapters.map { it.depth })
@@ -82,6 +87,18 @@ class EpubEngineTest {
                 val db = Room.inMemoryDatabaseBuilder(context, BookWaveDatabase::class.java).build()
                 try {
                     db.bookDao().insert(BookEntity("1", "Море", "hash", 1, 0, fileType = "EPUB"))
+                    val listening = ListeningRepository(db)
+                    val second = epubText(book, position).speechChunks(1).first()
+                    assertEquals("Вторая строка. Ещё текст.", second.text)
+                    val phrases = kotlinx.coroutines.flow.flowOf(second).sentences().toList()
+                    assertEquals(" Ещё текст.", phrases.first().element?.text?.after?.take(" Ещё текст.".length))
+                    assertEquals("Вторая строка. ", phrases.last().element?.text?.before?.takeLast("Вторая строка. ".length))
+                    listening.save("1", second.position)
+                    val restored = requireNotNull(ListeningRepository(db).observe("1").first())
+                    assertEquals(1, restored.chunk)
+                    assertEquals(second.text, epubText(book, restored.locator).speechChunks(restored.chunk).first().text)
+                    listening.clear("1")
+                    assertNull(listening.observe("1").first())
                     val repo = DefaultBookmarkRepository(db.bookmarkDao())
                     repo.addEpubBookmark("1", json)
                     repo.addEpubBookmark("1", json)

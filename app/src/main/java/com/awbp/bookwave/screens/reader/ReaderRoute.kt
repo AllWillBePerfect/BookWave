@@ -6,6 +6,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import com.awbp.bookwave.core.ui.reader.spokenChunk
+import com.awbp.bookwave.screens.pdfreader.FollowPdfSpeech
 import com.awbp.bookwave.core.tts.SpeechBook
 import com.awbp.bookwave.core.ui.reader.SpeechControls
 import androidx.compose.runtime.getValue
@@ -49,6 +52,7 @@ fun ReaderRoute(
     )
 }
 
+@OptIn(androidx.pdf.ExperimentalPdfApi::class)
 @Composable
 private fun ReaderScreen(
     state: ReaderUiState,
@@ -63,7 +67,7 @@ private fun ReaderScreen(
         bottomBar = {
             if (state is ReaderUiState.Ready && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 androidx.compose.foundation.layout.Row(Modifier.navigationBarsPadding()) {
-                    SpeechControls { SpeechBook.Pdf(state.uri, page.intValue) }
+                    SpeechControls(bookId = state.bookId) { SpeechBook.Pdf(state.bookId, state.uri, page.intValue) }
                 }
             }
         },
@@ -76,6 +80,8 @@ private fun ReaderScreen(
             ReaderUiState.Unavailable -> Text("Книга недоступна")
             is ReaderUiState.Ready -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val fragment = remember(state) { mutableStateOf<ReaderPdfFragment?>(null) }
+                    FollowPdfSpeech(fragment.value?.loadedViewer, spokenChunk(state.bookId))
                     AndroidFragment<ReaderPdfFragment>(
                         arguments = Bundle().apply {
                             putInt(ReaderPdfFragment.PAGE_INDEX, state.pageIndex)
@@ -84,6 +90,7 @@ private fun ReaderScreen(
                             colorFilter = if (darkTheme) nightPageFilter else null
                         },
                     ) { viewer ->
+                        fragment.value = viewer
                         viewer.onOpened = onOpened
                         viewer.onPageChanged = { page.intValue = it; onPageChanged(it) }
                         if (viewer.documentUri != state.uri) viewer.documentUri = state.uri
