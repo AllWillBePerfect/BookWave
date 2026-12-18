@@ -9,11 +9,9 @@ import com.awbp.bookwave.screens.epubreader.EpubReaderRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.awbp.bookwave.screens.details.BookDetailsRoute
 import com.awbp.bookwave.screens.home.HomeRoute
 import com.awbp.bookwave.screens.pdfreader.PdfReaderRoute
-import com.awbp.bookwave.screens.reader.ReaderRoute
 import com.awbp.bookwave.screens.settings.SettingsRoute
 import com.awbp.bookwave.screens.shelf.ShelfContentRoute
 import com.awbp.bookwave.screens.shelf.ShelfScreenRoute
@@ -36,7 +34,7 @@ sealed interface Route {
     data class EpubReader(val bookId: String) : Route
 
     @Serializable
-    data class Reader(val bookId: String, val experimental: Boolean = false) : Route
+    data class PdfReader(val bookId: String) : Route
 }
 
 @Composable
@@ -47,7 +45,7 @@ internal fun BookWaveNavHost(
 ) {
     val openBook: (Book) -> Unit = { book ->
         when (book.fileType) {
-            FileType.PDF -> navController.navigate(Route.Reader(book.id)) { launchSingleTop = true }
+            FileType.PDF -> navController.navigate(Route.PdfReader(book.id)) { launchSingleTop = true }
             FileType.EPUB -> navController.navigate(Route.EpubReader(book.id)) { launchSingleTop = true }
         }
     }
@@ -84,20 +82,13 @@ internal fun BookWaveNavHost(
             BookDetailsRoute(
                 onBackClick = { navController.popBackStack() },
                 onRead = openBook,
-                onTryReader = { id ->
-                    navController.navigate(Route.Reader(id, experimental = true)) { launchSingleTop = true }
-                },
             )
         }
         composable<Route.EpubReader> {
             EpubReaderRoute(darkTheme = darkTheme, onBackClick = { navController.popBackStack() })
         }
-        composable<Route.Reader> { entry ->
-            if (entry.toRoute<Route.Reader>().experimental) {
-                PdfReaderRoute(onBackClick = { navController.popBackStack() })
-            } else {
-                ReaderRoute(darkTheme = darkTheme, onBackClick = { navController.popBackStack() })
-            }
+        composable<Route.PdfReader> {
+            PdfReaderRoute(onBackClick = { navController.popBackStack() })
         }
         composable<Route.Settings> {
             SettingsRoute(

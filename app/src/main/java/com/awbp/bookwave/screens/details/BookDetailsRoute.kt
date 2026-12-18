@@ -24,7 +24,6 @@ import com.awbp.bookwave.core.designsystem.component.BookWaveScaffoldWrapper
 import com.awbp.bookwave.core.designsystem.theme.PreviewTheme
 import com.awbp.bookwave.core.model.Book
 import com.awbp.bookwave.core.model.BookDetails
-import com.awbp.bookwave.core.model.FileType
 import com.awbp.bookwave.core.ui.book.BookCover
 import com.awbp.bookwave.core.ui.book.BookProgress
 import com.awbp.bookwave.core.ui.book.FavoriteButton
@@ -37,7 +36,6 @@ import java.util.Date
 fun BookDetailsRoute(
     onBackClick: () -> Unit,
     onRead: (Book) -> Unit,
-    onTryReader: (String) -> Unit,
     viewModel: BookDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,7 +47,6 @@ fun BookDetailsRoute(
         cover = state.details?.let { rememberBookCover(it.book.id, viewModel::loadCover) },
         onBackClick = onBackClick,
         onRead = onRead,
-        onTryReader = onTryReader,
         onFavorite = { viewModel.onAction(BookDetailsUiAction.ToggleFavorite) },
         onDelete = { viewModel.onAction(BookDetailsUiAction.Delete) },
     )
@@ -61,7 +58,6 @@ private fun BookDetailsScreen(
     cover: Painter?,
     onBackClick: () -> Unit,
     onRead: (Book) -> Unit,
-    onTryReader: (String) -> Unit,
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -114,15 +110,6 @@ private fun BookDetailsScreen(
                     ))
                 }
                 FavoriteButton(book.title, book.isFavorite, onFavorite, enabled)
-            }
-            if (book.fileType == FileType.PDF) {
-                OutlinedButton(
-                    onClick = { onTryReader(book.id) },
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                ) {
-                    Text("Попробовать новую читалку")
-                }
             }
             if (state.favoriteFailed) {
                 Text(stringResource(R.string.favorite_error), color = MaterialTheme.colorScheme.error)
@@ -211,6 +198,6 @@ private fun Preview() = PreviewTheme {
             ),
             loading = false,
         ),
-        cover = null, onBackClick = {}, onRead = {}, onTryReader = {}, onFavorite = {}, onDelete = {},
+        cover = null, onBackClick = {}, onRead = {}, onFavorite = {}, onDelete = {},
     )
 }

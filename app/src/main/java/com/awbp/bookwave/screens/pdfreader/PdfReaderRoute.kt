@@ -11,21 +11,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.pdf.view.PdfView
 import com.awbp.bookwave.core.model.ReadingMode
-import com.awbp.bookwave.screens.reader.ReaderUiAction
-import com.awbp.bookwave.screens.reader.ReaderViewModel
 
 @Composable
 fun PdfReaderRoute(
     settingsViewModel: ReaderSettingsViewModel = hiltViewModel(),
     onBackClick: () -> Unit,
-    viewModel: ReaderViewModel = hiltViewModel(),
+    viewModel: PdfReaderViewModel = hiltViewModel(),
     bookmarksViewModel: BookmarksViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val bookmarks by bookmarksViewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val preferences = settings.preferences
-    val documentState = rememberPdfDocument(state) { viewModel.onAction(ReaderUiAction.Opened) }
+    val documentState = rememberPdfDocument(state) { viewModel.onAction(PdfReaderUiAction.Opened) }
     val spoken = spokenChunk((documentState as? PdfDocumentState.Open)?.source?.bookId)
     val pdf = (documentState as? PdfDocumentState.Open)?.document
     var viewer by remember(pdf) { mutableStateOf<PdfView?>(null) }
@@ -68,7 +66,7 @@ fun PdfReaderRoute(
             val options = requireNotNull(preferences)
             val report: (Int) -> Unit = {
                 page = it
-                viewModel.onAction(ReaderUiAction.PageChanged(it))
+                viewModel.onAction(PdfReaderUiAction.PageChanged(it))
             }
             key(options.readingMode) {
                 if (options.readingMode == ReadingMode.HORIZONTAL) {

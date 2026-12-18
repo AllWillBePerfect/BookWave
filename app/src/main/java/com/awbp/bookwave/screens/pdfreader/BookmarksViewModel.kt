@@ -34,7 +34,7 @@ class BookmarksViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: BookmarkRepository,
 ) : ViewModel() {
-    private val bookId = savedStateHandle.toRoute<Route.Reader>().bookId
+    private val bookId = savedStateHandle.toRoute<Route.PdfReader>().bookId
     private val _uiState = MutableStateFlow(BookmarksUiState())
     val uiState = _uiState.asStateFlow()
 

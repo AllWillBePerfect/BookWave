@@ -106,8 +106,7 @@ dependencies {
     implementation(libs.protobuf.javalite)
 
     implementation("androidx.fragment:fragment-compose:1.8.9")
-    implementation("androidx.pdf:pdf-viewer-fragment:1.0.0-beta01")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("androidx.pdf:pdf-document-service:1.0.0-beta01")
     implementation("com.google.android.material:material:1.13.0")
 
 

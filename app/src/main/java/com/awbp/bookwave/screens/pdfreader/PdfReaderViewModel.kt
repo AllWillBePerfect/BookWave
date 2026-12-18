@@ -1,4 +1,4 @@
-package com.awbp.bookwave.screens.reader
+package com.awbp.bookwave.screens.pdfreader
 
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -18,32 +18,32 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-sealed interface ReaderUiState {
-    data object Loading : ReaderUiState
-    data object Unavailable : ReaderUiState
-    data class Ready(val uri: Uri, val pageIndex: Int, val bookId: String) : ReaderUiState
+sealed interface PdfReaderUiState {
+    data object Loading : PdfReaderUiState
+    data object Unavailable : PdfReaderUiState
+    data class Ready(val uri: Uri, val pageIndex: Int, val bookId: String) : PdfReaderUiState
 }
 
-sealed interface ReaderUiAction {
-    data object Opened : ReaderUiAction
-    data class PageChanged(val pageIndex: Int) : ReaderUiAction
+sealed interface PdfReaderUiAction {
+    data object Opened : PdfReaderUiAction
+    data class PageChanged(val pageIndex: Int) : PdfReaderUiAction
 }
 
 @HiltViewModel
-class ReaderViewModel @Inject constructor(
+class PdfReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: BookLibraryRepository,
 ) : ViewModel() {
-    private val bookId = savedStateHandle.toRoute<Route.Reader>().bookId
+    private val bookId = savedStateHandle.toRoute<Route.PdfReader>().bookId
     private val writes = Mutex()
     private var currentPage = 0
-    private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
+    private val _uiState = MutableStateFlow<PdfReaderUiState>(PdfReaderUiState.Loading)
     val uiState = _uiState.asStateFlow()
 
-    fun onAction(action: ReaderUiAction) {
+    fun onAction(action: PdfReaderUiAction) {
         when (action) {
-            ReaderUiAction.Opened -> viewModelScope.launch { repository.markOpened(bookId) }
-            is ReaderUiAction.PageChanged -> savePage(action.pageIndex)
+            PdfReaderUiAction.Opened -> viewModelScope.launch { repository.markOpened(bookId) }
+            is PdfReaderUiAction.PageChanged -> savePage(action.pageIndex)
         }
     }
 
@@ -65,9 +65,9 @@ class ReaderViewModel @Inject constructor(
                 is AppResult.Success -> {
                     val progress = repository.lastPageIndex(bookId)
                     currentPage = (progress as? AppResult.Success)?.value ?: 0
-                    ReaderUiState.Ready(result.value, currentPage, bookId)
+                    PdfReaderUiState.Ready(result.value, currentPage, bookId)
                 }
-                is AppResult.Failure -> ReaderUiState.Unavailable
+                is AppResult.Failure -> PdfReaderUiState.Unavailable
             }
         }
     }

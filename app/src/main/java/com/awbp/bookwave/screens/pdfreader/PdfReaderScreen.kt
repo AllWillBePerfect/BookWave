@@ -43,7 +43,7 @@ internal fun PdfReaderScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 when (state) {
-                    PdfScreenState.Unsupported -> Text("Для новой читалки нужен Android 9 или новее")
+                    PdfScreenState.Unsupported -> Text("Для чтения PDF нужен Android 9 или новее")
                     PdfScreenState.Unavailable -> Text("Не удалось открыть PDF")
                     else -> CircularProgressIndicator()
                 }
